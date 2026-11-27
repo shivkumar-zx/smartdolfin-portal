@@ -1,0 +1,399 @@
+{
+  "logo": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Dolphin-270x270-1.png",
+  "categories": [
+    {
+      "id": "cat-35",
+      "name": "Coveralls",
+      "slug": "overall",
+      "count": 5
+    },
+    {
+      "id": "cat-36",
+      "name": "Eyewear",
+      "slug": "eyewear",
+      "count": 3
+    },
+    {
+      "id": "cat-38",
+      "name": "Gloves",
+      "slug": "gloves",
+      "count": 6
+    },
+    {
+      "id": "cat-34",
+      "name": "Helmets",
+      "slug": "helmets",
+      "count": 3
+    },
+    {
+      "id": "cat-47",
+      "name": "Marine Multi-Gym",
+      "slug": "marine-multi-gym",
+      "count": 1
+    },
+    {
+      "id": "cat-43",
+      "name": "Microwave",
+      "slug": "microwave",
+      "count": 1
+    },
+    {
+      "id": "cat-33",
+      "name": "PPE Product",
+      "slug": "ppe-product",
+      "count": 22
+    },
+    {
+      "id": "cat-37",
+      "name": "Shoes",
+      "slug": "shoes",
+      "count": 5
+    },
+    {
+      "id": "cat-48",
+      "name": "Shower Heads",
+      "slug": "shower-heads",
+      "count": 1
+    },
+    {
+      "id": "cat-45",
+      "name": "Smart Dustbin",
+      "slug": "smart-dustbin",
+      "count": 1
+    },
+    {
+      "id": "cat-41",
+      "name": "Store",
+      "slug": "store",
+      "count": 4
+    },
+    {
+      "id": "cat-44",
+      "name": "Toaster",
+      "slug": "toaster",
+      "count": 1
+    },
+    {
+      "id": "cat-46",
+      "name": "Utilities",
+      "slug": "utilities",
+      "count": 2
+    },
+    {
+      "id": "cat-42",
+      "name": "Washing Machine",
+      "slug": "washing-machine",
+      "count": 1
+    }
+  ],
+  "products": [
+    {
+      "id": "sd-2562",
+      "sku": "SD-SMARTDAI-2562",
+      "title": "Smart Daily–GL",
+      "description": "Smart Dolfin knitted gloves are designed for routine industrial and general-purpose applications, offering comfort and flexibility during daily operations. Suitable for routine industrial and general-purpose tasks Seamless knitted inner liner for improved comfort",
+      "price": 799,
+      "stock": 50,
+      "category": "Gloves",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Daily-GL.webp",
+      "isPopular": true
+    },
+    {
+      "id": "sd-2561",
+      "sku": "SD-SMARTLIT-2561",
+      "title": "Smart Lite–GL/BL",
+      "description": "SmarLite are nitrile-coated gloves, engineered for dependable grip and durability in oily or wet environments. Black nitrile foam coating for strong grip in oily or wet conditions Slip-resistant surface for improved handling control Oil-resistant design for extended durability",
+      "price": 1199,
+      "stock": 67,
+      "category": "Gloves",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Lite-GL_BL.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-2560",
+      "sku": "SD-SMARTGRI-2560",
+      "title": "Smart Grip-GL",
+      "description": "Smart Grip Pro are CE Category II certified and designed for precision handling in demanding tasks. CE Category II certified Silicone-patterned palm for enhanced grip Anti-slip fingertips for improved control",
+      "price": 1499,
+      "stock": 84,
+      "category": "Gloves",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Grip–GL-main.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-2554",
+      "sku": "SD-SMARTVER-2554",
+      "title": "Smart Vertex-GL",
+      "description": "Smart Vertex is CE Category II certified and are designed for professionals requiring reliable protection, grip, and flexibility during mechanical and industrial tasks. Engineered for mechanical, industrial, and daily maintenance applications Manufactured using premium leather for reliable durability and performance Reinforced palm and fingertip areas for improved grip and abrasion resistance",
+      "price": 1899,
+      "stock": 101,
+      "category": "Gloves",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Vertex-GL-main.webp",
+      "isPopular": true
+    },
+    {
+      "id": "sd-2550",
+      "sku": "SD-SMARTFOR-2550",
+      "title": "Smart Forge-SH-BL",
+      "description": "Smart Forge is an engineered for dependable protection in demanding work environments. Complete safety features suitable for onboard crew Durable construction for demanding environments",
+      "price": 2199,
+      "stock": 118,
+      "category": "Shoes",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Forge-SH-BL.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-2549",
+      "sku": "SD-SMARTAPE-2549",
+      "title": "Smart Apex-SH-BL",
+      "description": "Smart Vanguard is an S3-certified safety shoe designed to deliver complete protection at an affordable price. S3-certified safety shoes at an affordable price Complete safety features suitable for onboard crew",
+      "price": 2499,
+      "stock": 135,
+      "category": "Shoes",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Apex-SH-BL.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-2548",
+      "sku": "SD-SMARTMON-2548",
+      "title": "Smart Monza-SH-BL",
+      "description": "Smart Monza is a durable and comfortable safety shoe designed for everyday industrial use. Padded collar and pull tab for easy wear and comfort Breathable perforated upper for improved ventilation Water-resistant construction for added protection",
+      "price": 2999,
+      "stock": 152,
+      "category": "Shoes",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Monza-SH-BL-main.webp",
+      "isPopular": true
+    },
+    {
+      "id": "sd-2547",
+      "sku": "SD-SMARTSPE-2547",
+      "title": "Smart Spex-EW-BL",
+      "description": "Smart Spex is designed for demanding maritime and industrial environments, combining durability, comfort, and reliable protection. Ultra Anti-Fog Lens Super Anti-Scratch Coating High-Impact Polycarbonate Grey Lens",
+      "price": 3499,
+      "stock": 169,
+      "category": "Eyewear",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Spex-EW-BL-1.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-2546",
+      "sku": "SD-SMARTCOR-2546",
+      "title": "Smart Core-HM-WH",
+      "description": "Smart Core is Designed for dependable industrial protection, the Smart Dolfin Safety Helmet combines lightweight construction with reliable performance. Helmet Colour: White Helmet Material: HDPE Size: Universal",
+      "price": 3999,
+      "stock": 186,
+      "category": "Helmets",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Core-HM-WH-1.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-2374",
+      "sku": "SD-SMARTBRE-2374",
+      "title": "Smart Breeze-OV-WH",
+      "description": "Smart Breeze is the summer Boiler Suit designed for hot and demanding working environments. 160–180 GSM high-quality fabric Designed for summer regions with cooling fabric Special cooling pockets and breathable mesh back panel 100% cotton material",
+      "price": 4499,
+      "stock": 203,
+      "category": "Coveralls",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Breeze-OV-WH.webp",
+      "isPopular": true
+    },
+    {
+      "id": "sd-2370",
+      "sku": "SD-SMARTCOR-2370",
+      "title": "Smart Core-OV-WH",
+      "description": "Smart Core is a standard Boiler Suit for general marine and industrial use. Made from 220–240 GSM 100% cotton fabric, it provides basic durability and everyday comfort for routine operations. 220–240 GSM high-quality fabric 100% cotton material Durable front zipper 3M reflective tape for enhanced visibility",
+      "price": 799,
+      "stock": 220,
+      "category": "Coveralls",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Core-OV-WH-01.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1975",
+      "sku": "SD-SMARTTOA-1975",
+      "title": "Smart Toaster",
+      "description": "Colour: Metallic Body Type: Stainless Steel Weight: 4 kg Capacity: 34 L Dimensions: 29 × 26 × 22 cm",
+      "price": 1199,
+      "stock": 237,
+      "category": "Toaster",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Toaster.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1971",
+      "sku": "SD-SMARTBIN-1971",
+      "title": "Smart Bin",
+      "description": "Colour: Metallic Body Type: Stainless Steel Available Sizes: 12 L, 20 L, 30 L, 50 L",
+      "price": 1499,
+      "stock": 54,
+      "category": "Smart Dustbin",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-bin-1.webp",
+      "isPopular": true
+    },
+    {
+      "id": "sd-1969",
+      "sku": "SD-SMARTHEA-1969",
+      "title": "Smart Heat Pro",
+      "description": "Colour: Metallic Body Type: Stainless Steel Weight: 33 kg Capacity: 34 L Dimensions: 55 × 48 × 34 cm",
+      "price": 1899,
+      "stock": 71,
+      "category": "Microwave",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Heat-Pro.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1961",
+      "sku": "SD-SMARTPRO-1961",
+      "title": "Smart Pro-HM-RD",
+      "description": "Smart Pro is Engineered for demanding industrial and offshore environments, the Smart Dolfin Advanced Safety Helmet delivers certified protection, durability, and practical functionality. Helmet Colour: Red/White Helmet Material: Combined ABS with PC Inner Shell: EPS Foam Size: Universal Weight: 480 g",
+      "price": 2199,
+      "stock": 88,
+      "category": "Helmets",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Pro-HM-RD.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1922",
+      "sku": "SD-SMARTAQU-1922",
+      "title": "Smart Aqua",
+      "description": "Colour: Metallic Body Type: Stainless Steel",
+      "price": 2499,
+      "stock": 105,
+      "category": "Shower Heads",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Aqua-1.webp",
+      "isPopular": true
+    },
+    {
+      "id": "sd-1917",
+      "sku": "SD-SMARTGYM-1917",
+      "title": "Smart Gym",
+      "description": "Colour: Black Body Type: Metallic Weight: 240 kg Package Dimensions: 200 × 140 × 215 cm",
+      "price": 2999,
+      "stock": 122,
+      "category": "Marine Multi-Gym",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Gym-1.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1854",
+      "sku": "SD-SMARTVAN-1854",
+      "title": "Smart Vanguard-SH-BL",
+      "description": "Smart Vanguard is an S3-certified safety shoe designed to deliver complete protection at an affordable price. S3-certified safety shoes at an affordable price Complete safety features for onboard crew",
+      "price": 3499,
+      "stock": 139,
+      "category": "Shoes",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Vanguard-SH-BL-01.png",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1761",
+      "sku": "SD-SMARTMON-1761",
+      "title": "Smart Monza-HB-BL",
+      "description": "Smart Monza HB is a mid-ankle safety shoe designed for convenience and durability. Mid-ankle design with side zipper for easy wear Water-resistant upper for added protection",
+      "price": 3999,
+      "stock": 156,
+      "category": "Shoes",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Monza-HB-BL-mainn.webp",
+      "isPopular": true
+    },
+    {
+      "id": "sd-1540",
+      "sku": "SD-SMARTFIT-1540",
+      "title": "Smart Fit-EW-BL",
+      "description": "Smart Fit Safety Glasses feature a clear lens with anti-fog and anti-scratch treatment to maintain consistent visibility in demanding environments. Clear lens Anti-fog and anti-scratch treatment Lightweight nylon frame Over-the-glasses coverage suitable for prescription eyewear users",
+      "price": 4499,
+      "stock": 173,
+      "category": "Eyewear",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Fit-EW-BL-01.png",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1535",
+      "sku": "SD-SMARTGUA-1535",
+      "title": "Smart Guard-GL",
+      "description": "Smart Guard Leather Safety Gloves are CE Category II certified and designed for reliable industrial hand protection. CE Category II approved Reinforced rubber cuff for added wrist protection Strengthened palm lining for heavy-duty use",
+      "price": 799,
+      "stock": 190,
+      "category": "Gloves",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Guard-GL-red-1.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1532",
+      "sku": "SD-SMARTIMP-1532",
+      "title": "Smart Impact–GL",
+      "description": "Smart Impact gloves are CE Category II approved and built for demanding professional applications. CE Category II approved for professional use TPR/TPU guards on knuckles and fingers to absorb impact High-wear areas reinforced with grip fabric",
+      "price": 1199,
+      "stock": 207,
+      "category": "Gloves",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Impact-GL-new.webp",
+      "isPopular": true
+    },
+    {
+      "id": "sd-1529",
+      "sku": "SD-SMARTSON-1529",
+      "title": "Smart Sonic-EW-RD",
+      "description": "Smart Sonic Safety Goggles are engineered for dependable protection in maritime and industrial environments. Exceptional optical clarity Anti-fog polycarbonate lens Anti-scratch coating Wide field of vision",
+      "price": 1499,
+      "stock": 224,
+      "category": "Eyewear",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Sonic-EW-RD-01.png",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1525",
+      "sku": "SD-SMARTFLA-1525",
+      "title": "Smart Flame-OV-WH",
+      "description": "Smart Flame is FR Boiler Suit is built for high-risk marine and industrial environments where safety is critical. 240 GSM high-quality fabric 100% Cotton material Durable YKK front zipper 3M reflective tape for enhanced visibility",
+      "price": 1899,
+      "stock": 241,
+      "category": "Coveralls",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Flame-OV-WH-01.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-1522",
+      "sku": "SD-SMARTSPA-1522",
+      "title": "Smart Spark-OV-WH",
+      "description": "Smart Spark is the FR Anti-Static Boiler Suit is designed for high-risk marine, tanker, and industrial environments where flame and electrostatic hazards are present. 240 GSM high-quality fabric 98% Cotton material &amp; 2% Carbon fibre (for anti-static protection) Durable YKK front zipper 3M reflective tape for enhanced visibility",
+      "price": 2199,
+      "stock": 58,
+      "category": "Coveralls",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Spark-OV-WH.webp",
+      "isPopular": true
+    },
+    {
+      "id": "sd-1409",
+      "sku": "SD-SMARTWAS-1409",
+      "title": "Smart Washer-Pro",
+      "description": "Colour: Grey Body Type: Metallic Dimensions: 84 × 60 × 42 CM",
+      "price": 2499,
+      "stock": 75,
+      "category": "Washing Machine",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Washer-Pro.webp",
+      "isPopular": false
+    },
+    {
+      "id": "sd-891",
+      "sku": "SD-SMARTTIT-891",
+      "title": "Smart Titan-HM-WH",
+      "description": "Smart Titan is built for demanding industrial and offshore environments, this Smart Dolfin helmet features a high-strength ABS shell reinforced with polycarbonate (PC) for superior durability and impact resistance. The EPS foam inner liner absorbs and disperses impact forces effectively. Helmet Colour: White Helmet Material: Combined ABS with PC Inner Shell: EPS Foam Size: Universal Weight: 480 g",
+      "price": 2999,
+      "stock": 92,
+      "category": "Helmets",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Titan-HM-WH-01.png",
+      "isPopular": false
+    },
+    {
+      "id": "sd-2371",
+      "sku": "SD-SMARTELI-2371",
+      "title": "Smart Elite-OV-WH",
+      "description": "Smart Elite is engineered for demanding marine and industrial environments, offering the ideal balance of comfort, durability, visibility, and protection. 240 GSM high-quality fabric 100% cotton material Durable YKK front zipper 3M reflective tape for enhanced visibility",
+      "price": 3499,
+      "stock": 109,
+      "category": "Coveralls",
+      "imageUrl": "https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Elite-OV-WH-01.webp",
+      "isPopular": true
+    }
+  ]
+}
