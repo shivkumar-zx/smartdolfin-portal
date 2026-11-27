@@ -1,0 +1,109 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  SUPER_ADMIN
+  COMPANY_ADMIN
+  EMPLOYEE
+}
+
+enum OrderStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PROCESSING
+  DISPATCHED
+  COMPLETED
+}
+
+model Company {
+  id           String    @id @default(uuid())
+  name         String
+  slug         String    @unique
+  logoUrl      String?
+  contactEmail String
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  
+  users        User[]
+  orders       Order[]
+}
+
+model User {
+  id           String    @id @default(uuid())
+  companyId    String?
+  company      Company?  @relation(fields: [companyId], references: [id])
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(EMPLOYEE)
+  department   String?
+  createdAt    DateTime  @default(now())
+  
+  orders       Order[]
+}
+
+model Category {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  slug      String    @unique
+  products  Product[]
+}
+
+model Product {
+  id          String      @id @default(uuid())
+  categoryId  String
+  category    Category    @relation(fields: [categoryId], references: [id])
+  sku         String      @unique
+  title       String
+  description String
+  price       Decimal     @db.Decimal(10, 2)
+  stock       Int         @default(0)
+  imageUrl    String
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  companyId   String
+  company     Company     @relation(fields: [companyId], references: [id])
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  totalAmount Decimal     @db.Decimal(10, 2)
+  status      OrderStatus @default(PENDING_APPROVAL)
+  notes       String?
+  createdAt   DateTime    @default(now())
+  
+  items       OrderItem[]
+  approval    ApprovalLog?
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Decimal  @db.Decimal(10, 2)
+}
+
+model ApprovalLog {
+  id         String   @id @default(uuid())
+  orderId    String   @unique
+  order      Order    @relation(fields: [orderId], references: [id])
+  action     String   // "APPROVED" or "REJECTED"
+  adminEmail String
+  reason     String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+}

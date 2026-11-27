@@ -1,0 +1,96 @@
+Subject: Proposal & Cost Estimation: Smart Dolfin B2B Corporate Employee Portal
+
+Hi [Client Name / Smart Dolfin Team],
+
+Thank you for the discussion regarding the new B2B Corporate Portal for Smart Dolfin. 
+
+Following up on our conversation, here is the complete summary of how the portal will work, what features are included, the exact development cost in Indian Rupees (INR), and your hosting options (including how we can use your current Hostinger setup to keep server costs at Rs. 0).
+
+You can review the details below:
+
+================================================================================
+1. HOW THE PORTAL WORKS (SIMPLE 3 STEPS)
+================================================================================
+
+1. Smart Dolfin onboards corporate client companies (e.g., corporate offices, partner businesses).
+2. Their employees log into their company's private portal, browse Smart Dolfin products, and place purchase requests.
+3. The company's HR or Owner immediately receives an email with full order details and can click "Approve" or "Reject" directly from their email. Once approved, the order comes directly to Smart Dolfin for fulfillment and billing.
+
+* Complete Privacy: Every company is 100% isolated. Company A can NEVER see Company B's employees, orders, or pricing.
+
+
+================================================================================
+2. WHAT YOU GET (CORE MODULES)
+================================================================================
+
+For Smart Dolfin (Super Admin):
+- Master product catalog: Add, edit, and manage products, stock counts, categories, and prices.
+- Corporate client manager: Add new companies and generate employee onboarding links in seconds.
+- Master order desk: View all approved orders from all companies in one place for dispatch.
+- Business dashboard: Live monthly revenue, top-selling products, and order trends.
+
+For Client Companies (HR / Owner):
+- 1-Click Email Approval: HR can approve or reject employee orders directly from their email inbox with one click (no login required for quick approvals).
+- Company Dashboard: Live tracking of total company spend, order history, and employee list.
+- Employee management: Add or remove staff access easily.
+
+For Corporate Employees:
+- Product Storefront: Clean product catalog with category filters and instant search.
+- Requisition Cart: Select items, add delivery notes, and submit for HR approval.
+- Personal Order Tracking: Live status updates (Pending Approval, Approved, Dispatched).
+
+
+================================================================================
+3. HOSTING & RUNNING COSTS (USING YOUR CURRENT HOSTINGER SETUP)
+================================================================================
+
+You do NOT need to buy expensive new cloud hosting. Since you already use Hostinger for thesmartdolfin.com, we can connect the portal directly to your domain under: portal.thesmartdolfin.com.
+
+Here are the 2 hosting options for you to choose from:
+
+OPTION A: Rs. 0 / Month Extra (Recommended to Start)
+---------------------------------------------------
+- Domain: We use your current Hostinger domain (thesmartdolfin.com) and create the free subdomain portal.thesmartdolfin.com.
+- Application Hosting: Hosted on Vercel Edge (Free tier).
+- Database: Managed PostgreSQL database on Supabase (Free tier up to 500 MB).
+- Transactional Emails: Resend (Free tier up to 3,000 emails/month).
+- Total Extra Cost to You: Rs. 0 / month!
+  (Best choice to launch quickly without any new monthly expenses).
+
+OPTION B: All Inside Hostinger VPS (Rs. 549 - Rs. 799 / Month)
+-------------------------------------------------------------
+- If you prefer to keep 100% of the application code and database strictly inside Hostinger:
+- You can activate a Hostinger VPS plan (KVM 1 or KVM 2), which costs around Rs. 549 to Rs. 799 per month.
+- We will configure the server, database, and security directly inside your Hostinger account.
+
+
+================================================================================
+4. DEVELOPMENT COST & PAYMENT MILESTONES (INR)
+================================================================================
+
+Total Development Cost: Rs. 2,80,000 INR (Fixed Price)
+Estimated Delivery Time: 5 to 6 Weeks
+
+Payment is split into 4 safe, milestone-based phases:
+
+- Milestone 1 (30% - Rs. 84,000): Project Kickoff, Database Architecture & Company Isolation Setup.
+- Milestone 2 (30% - Rs. 84,000): Product Catalog with Filters, Multi-Company Logins & Storefront.
+- Milestone 3 (30% - Rs. 84,000): 1-Click Email Approval System, HR Dashboards & Master Order Desk.
+- Milestone 4 (10% - Rs. 28,000): Final Testing, Hostinger Domain Setup, Staff Training & Live Launch.
+
+
+================================================================================
+5. OPTIONAL POST-LAUNCH MAINTENANCE
+================================================================================
+
+To ensure your portal runs smoothly 24/7, email approvals deliver reliably, and backups are taken regularly:
+- Monthly Retainer: Rs. 15,000 INR / month (Can be started after project launch).
+- Covers server health, email delivery monitoring, weekly database backups, and up to 5 hours of monthly developer support.
+
+================================================================================
+
+Please review this and let me know if you would like any adjustments. Once you confirm, we can proceed with the kickoff!
+
+Best regards,
+[Your Name / Your Agency]
+[Your Phone Number]
