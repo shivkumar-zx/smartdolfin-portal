@@ -12,7 +12,8 @@ import {
   Package, 
   ChevronDown,
   LogOut,
-  Sparkles
+  UserPlus,
+  Layers
 } from 'lucide-react';
 import { INITIAL_USERS, OFFICIAL_LOGO_URL, UserSession } from '@/lib/mock-data';
 
@@ -45,7 +46,6 @@ export default function Navbar() {
     router.push('/login');
   };
 
-  // Do not render full nav if on login page
   if (pathname === '/login') {
     return (
       <header className="bg-[#0b192c] border-b border-slate-800 shadow-md">
@@ -80,7 +80,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 bg-[#0b192c] border-b border-slate-800 shadow-lg text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Official Brand Logo & Company Badge */}
+          {/* Logo & Company Badge */}
           <div className="flex items-center gap-4">
             <Link href="/" className="flex items-center gap-2.5">
               <img 
@@ -120,25 +120,57 @@ export default function Navbar() {
               </div>
             </Link>
 
+            {/* Company Admin Links */}
             {(currentUser.role === 'COMPANY_ADMIN' || currentUser.role === 'SUPER_ADMIN') && (
-              <Link 
-                href="/approvals" 
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                  pathname === '/approvals' 
-                    ? 'bg-sky-600 text-white font-bold' 
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>HR Approvals</span>
-                  <span className="bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.2 rounded-full">1</span>
-                </div>
-              </Link>
+              <>
+                <Link 
+                  href="/approvals" 
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    pathname === '/approvals' 
+                      ? 'bg-sky-600 text-white font-bold' 
+                      : 'text-slate-300 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span>HR Approvals</span>
+                    <span className="bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.2 rounded-full">1</span>
+                  </div>
+                </Link>
+
+                <Link 
+                  href="/company/employees" 
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    pathname === '/company/employees' 
+                      ? 'bg-sky-600 text-white font-bold' 
+                      : 'text-slate-300 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <UserPlus className="w-4 h-4 text-emerald-400" />
+                    <span>Manage Employees</span>
+                  </div>
+                </Link>
+              </>
             )}
 
+            {/* Super Admin Links */}
             {currentUser.role === 'SUPER_ADMIN' && (
               <>
+                <Link 
+                  href="/admin/inventory" 
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    pathname === '/admin/inventory' 
+                      ? 'bg-purple-600 text-white font-bold' 
+                      : 'text-slate-300 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <Package className="w-4 h-4 text-purple-400" />
+                    <span>Catalog CRUD</span>
+                  </div>
+                </Link>
+
                 <Link 
                   href="/admin/orders" 
                   className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
@@ -157,13 +189,13 @@ export default function Navbar() {
                   href="/admin/companies" 
                   className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                     pathname === '/admin/companies' 
-                      ? 'bg-sky-600 text-white font-bold' 
+                      ? 'bg-indigo-600 text-white font-bold' 
                       : 'text-slate-300 hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
                     <Users className="w-4 h-4 text-indigo-400" />
-                    <span>Companies</span>
+                    <span>Company Accounts</span>
                   </div>
                 </Link>
               </>
@@ -189,9 +221,9 @@ export default function Navbar() {
             {isRoleDropdownOpen && (
               <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white border border-slate-200 shadow-2xl py-2 z-50 text-slate-900">
                 <div className="px-3 py-2 border-b border-slate-100 bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center justify-between">
-                  <span>Switch Demo Role:</span>
+                  <span>Switch Role Preview:</span>
                   <Link href="/login" onClick={() => setIsRoleDropdownOpen(false)} className="text-[10px] font-bold text-sky-600 hover:text-sky-800">
-                    Full Login Page →
+                    Login Screen →
                   </Link>
                 </div>
                 {INITIAL_USERS.map((user) => (

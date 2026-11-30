@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { 
   CheckCircle2, 
   XCircle, 
@@ -9,11 +10,11 @@ import {
   AlertCircle, 
   Check, 
   X, 
-  ExternalLink,
-  ChevronRight,
-  TrendingUp,
-  User,
-  ShieldCheck
+  ExternalLink, 
+  ChevronRight, 
+  TrendingUp, 
+  User, 
+  ShieldCheck 
 } from 'lucide-react';
 import { INITIAL_ORDERS, Order } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
@@ -95,33 +96,43 @@ export default function ApprovalsPage() {
           </p>
         </div>
 
-        {/* Tab Toggle */}
-        <div className="flex bg-slate-200/80 p-1 rounded-xl w-fit">
-          <button
-            onClick={() => setActiveTab('pending')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'pending'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+        {/* Tab Toggle & Manage Employees Link */}
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/company/employees"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
           >
-            <Clock className="w-3.5 h-3.5 text-amber-500" />
-            <span>Pending Approvals</span>
-            <span className="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.2 rounded-full">
-              {pendingOrders.length}
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('history')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'history'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Approved History</span>
-          </button>
+            <User className="w-3.5 h-3.5" />
+            <span>Manage Employee Accounts</span>
+          </Link>
+
+          <div className="flex bg-slate-200/80 p-1 rounded-xl w-fit">
+            <button
+              onClick={() => setActiveTab('pending')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                activeTab === 'pending'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5 text-amber-500" />
+              <span>Pending Approvals</span>
+              <span className="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.2 rounded-full">
+                {pendingOrders.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab('history')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                activeTab === 'history'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Approved History</span>
+            </button>
+          </div>
         </div>
       </div>
 

@@ -19,7 +19,7 @@ import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, Product, OrderItem } from '@/lib/
 import { formatINR } from '@/lib/utils';
 
 export default function CatalogPage() {
-  const [products] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [categories] = useState(INITIAL_CATEGORIES);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -30,6 +30,18 @@ export default function CatalogPage() {
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [justSubmitted, setJustSubmitted] = useState<boolean>(false);
   const [notesToHR, setNotesToHR] = useState<string>('');
+
+  // Sync products from localStorage if super admin updated them
+  React.useEffect(() => {
+    const saved = localStorage.getItem('smartdolf_products');
+    if (saved) {
+      try {
+        setProducts(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
 
   // Filtering products
   const filteredProducts = useMemo(() => {
