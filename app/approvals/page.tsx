@@ -16,6 +16,7 @@ import {
 import { Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
 import { getActiveUser } from '@/lib/portal-store';
+import DashboardCharts from '@/components/DashboardCharts';
 
 export default function ApprovalsPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
@@ -223,6 +224,13 @@ export default function ApprovalsPage() {
           </div>
         </div>
       </div>
+
+      {/* Visual Analytics Graphs */}
+      <DashboardCharts
+        orders={orders}
+        groupBy="department"
+        titleLeft="Spend by Department"
+      />
 
       {/* Main Content */}
       {activeTab === 'pending' ? (

@@ -12,6 +12,7 @@ import {
 import { Company, Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
 import { getActiveUser } from '@/lib/portal-store';
+import DashboardCharts from '@/components/DashboardCharts';
 
 export default function SuperAdminOrdersPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
@@ -124,6 +125,13 @@ export default function SuperAdminOrdersPage() {
           <p className="text-[11px] text-slate-400 mt-1">Provisioned by Super Admin</p>
         </div>
       </div>
+
+      {/* Visual Analytics Graphs */}
+      <DashboardCharts
+        orders={orders}
+        groupBy="company"
+        titleLeft="Order Volume by Company"
+      />
 
       {/* Filter Bar */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
