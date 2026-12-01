@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
-import { getActiveUser, getOrders, saveOrders } from '@/lib/portal-store';
+import { getActiveUser } from '@/lib/portal-store';
 
 export default function ApprovalsPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
@@ -28,11 +28,16 @@ export default function ApprovalsPage() {
   useEffect(() => {
     const user = getActiveUser();
     setCurrentUser(user);
-    if (user?.companyId) {
-      setOrders(getOrders(user.companyId));
-    } else if (user?.role === 'SUPER_ADMIN') {
-      setOrders(getOrders());
-    }
+    if (!user) return;
+    const url = user.companyId
+      ? `/api/orders?companyId=${encodeURIComponent(user.companyId)}`
+      : '/api/orders';
+    fetch(url)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.orders) setOrders(data.orders);
+      })
+      .catch(console.error);
   }, []);
 
   const showToast = (msg: string) => {
@@ -40,45 +45,51 @@ export default function ApprovalsPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleApprove = (orderId: string) => {
-    const allOrders = getOrders();
-    const updatedAll = allOrders.map((ord) =>
-      ord.id === orderId
-        ? {
-            ...ord,
-            status: 'APPROVED' as const,
-            approvedAt: new Date().toISOString(),
-          }
-        : ord
-    );
-    saveOrders(updatedAll);
-    setOrders(
-      currentUser?.companyId
-        ? updatedAll.filter((o) => o.companyId === currentUser.companyId)
-        : updatedAll
-    );
-    showToast(`Order #${orderId} approved successfully and routed to Smart Dolfin!`);
+  const handleApprove = async (orderId: string) => {
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderCode: orderId,
+        status: 'APPROVED',
+        adminEmail: currentUser?.email,
+      }),
+    });
+    if (res.ok) {
+      setOrders((prev) =>
+        prev.map((ord) =>
+          ord.id === orderId
+            ? { ...ord, status: 'APPROVED' as const, approvedAt: new Date().toISOString() }
+            : ord
+        )
+      );
+      showToast(`Order #${orderId} approved successfully and routed to Smart Dolfin!`);
+    }
   };
 
-  const handleConfirmReject = () => {
+  const handleConfirmReject = async () => {
     if (!rejectionModalOrder) return;
-    const allOrders = getOrders();
-    const updatedAll = allOrders.map((ord) =>
-      ord.id === rejectionModalOrder.id
-        ? {
-            ...ord,
-            status: 'REJECTED' as const,
-            rejectionReason: rejectionReason || 'Budget limit reached',
-          }
-        : ord
-    );
-    saveOrders(updatedAll);
-    setOrders(
-      currentUser?.companyId
-        ? updatedAll.filter((o) => o.companyId === currentUser.companyId)
-        : updatedAll
-    );
-    showToast(`Order #${rejectionModalOrder.id} has been rejected.`);
+    const reasonText = rejectionReason || 'Budget limit reached';
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderCode: rejectionModalOrder.id,
+        status: 'REJECTED',
+        adminEmail: currentUser?.email,
+        reason: reasonText,
+      }),
+    });
+    if (res.ok) {
+      setOrders((prev) =>
+        prev.map((ord) =>
+          ord.id === rejectionModalOrder.id
+            ? { ...ord, status: 'REJECTED' as const, rejectionReason: reasonText }
+            : ord
+        )
+      );
+      showToast(`Order #${rejectionModalOrder.id} has been rejected.`);
+    }
     setRejectionModalOrder(null);
     setRejectionReason('');
   };

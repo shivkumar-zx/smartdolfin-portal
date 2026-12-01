@@ -39,16 +39,14 @@ export default function AdminInventoryPage() {
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
 
-  // Load from localStorage if present
+  // Load products from Supabase API
   useEffect(() => {
-    const saved = localStorage.getItem('smartdolf_products');
-    if (saved) {
-      try {
-        setProducts(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    fetch('/api/products')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.products) setProducts(data.products);
+      })
+      .catch(console.error);
   }, []);
 
   const showToast = (msg: string) => {
@@ -56,48 +54,56 @@ export default function AdminInventoryPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const saveProducts = (updated: Product[]) => {
-    setProducts(updated);
-    localStorage.setItem('smartdolf_products', JSON.stringify(updated));
-  };
-
   // Add Product
-  const handleAddProduct = (e: React.FormEvent) => {
+  const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !price) return;
 
-    const newProd: Product = {
-      id: `sd-custom-${Date.now()}`,
-      sku: sku || `SD-${title.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
-      title,
-      description: description || 'Certified industrial safety equipment engineered for harsh workplace environments.',
-      price: Number(price),
-      stock: Number(stock) || 50,
-      category,
-      imageUrl: imageUrl || 'https://thesmartdolfin.com/wp-content/uploads/2026/06/Smart-Daily-GL.webp',
-      isPopular: false,
-    };
+    try {
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          sku,
+          category,
+          price: Number(price),
+          stock: Number(stock) || 50,
+          description,
+          imageUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Failed to add product.');
+        return;
+      }
 
-    const updated = [newProd, ...products];
-    saveProducts(updated);
-    showToast(`Product "${newProd.title}" added to catalog successfully!`);
+      setProducts((prev) => [data.product, ...prev]);
+      showToast(`Product "${data.product.title}" saved to Supabase catalog!`);
 
-    // Reset Form
-    setTitle('');
-    setSku('');
-    setPrice(1499);
-    setStock(100);
-    setDescription('');
-    setImageUrl('');
-    setIsAddModalOpen(false);
+      setTitle('');
+      setSku('');
+      setPrice(1499);
+      setStock(100);
+      setDescription('');
+      setImageUrl('');
+      setIsAddModalOpen(false);
+    } catch {
+      alert('Network error while adding product.');
+    }
   };
 
   // Delete Product
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!productToDelete) return;
-    const updated = products.filter((p) => p.id !== productToDelete.id);
-    saveProducts(updated);
-    showToast(`Product "${productToDelete.title}" deleted from catalog.`);
+    const res = await fetch(`/api/products?id=${encodeURIComponent(productToDelete.id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) {
+      setProducts((prev) => prev.filter((p) => p.id !== productToDelete.id));
+      showToast(`Product "${productToDelete.title}" removed from catalog.`);
+    }
     setProductToDelete(null);
   };
 

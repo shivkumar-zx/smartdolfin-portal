@@ -16,17 +16,12 @@ import {
 } from 'lucide-react';
 import { Company, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
-import {
-  getActiveUser,
-  getCompanies,
-  getEmployees,
-  getOrders,
-  saveCompanies,
-} from '@/lib/portal-store';
+import { getActiveUser } from '@/lib/portal-store';
 
 export default function CompaniesDirectoryPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -44,29 +39,23 @@ export default function CompaniesDirectoryPage() {
     domain: string;
   } | null>(null);
 
+  const loadCompanies = async () => {
+    try {
+      const res = await fetch('/api/companies');
+      const data = await res.json();
+      if (res.ok && data.companies) {
+        setCompanies(data.companies);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
     setCurrentUser(getActiveUser());
-    const storedCompanies = getCompanies();
-    const allEmps = getEmployees();
-    const allOrders = getOrders();
-
-    // Compute live employee count & spend per company
-    const enriched = storedCompanies.map((c) => {
-      const empCount = allEmps.filter((e) => e.companyId === c.id).length;
-      const spend = allOrders
-        .filter(
-          (o) =>
-            o.companyId === c.id &&
-            (o.status === 'APPROVED' ||
-              o.status === 'PROCESSING' ||
-              o.status === 'DISPATCHED' ||
-              o.status === 'COMPLETED')
-        )
-        .reduce((sum, o) => sum + o.totalAmount, 0);
-      return { ...c, employeeCount: empCount, totalSpend: spend };
-    });
-
-    setCompanies(enriched);
+    loadCompanies();
   }, []);
 
   const showToast = (msg: string) => {
@@ -74,63 +63,64 @@ export default function CompaniesDirectoryPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleCreateCompanyAccount = (e: React.FormEvent) => {
+  const handleCreateCompanyAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCompanyName || !newCompanyEmail || !newAdminName) return;
 
-    const slug = newCompanyName
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '-')
-      .replace(/-+/g, '-');
-    const domain =
-      newAllowedDomain ||
-      (newCompanyEmail.includes('@') ? '@' + newCompanyEmail.split('@')[1] : '@company.com');
     const tempPass = newAdminPassword || 'Safety@2026';
 
-    const newComp: Company = {
-      id: `comp-${Date.now()}`,
-      name: newCompanyName,
-      slug,
-      contactEmail: newCompanyEmail.trim(),
-      adminName: newAdminName.trim(),
-      allowedDomain: domain,
-      initialPassword: tempPass,
-      employeeCount: 0,
-      totalSpend: 0,
-      status: 'ACTIVE',
-      createdAt: new Date().toISOString(),
-    };
+    try {
+      const res = await fetch('/api/companies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newCompanyName,
+          adminName: newAdminName,
+          contactEmail: newCompanyEmail,
+          password: tempPass,
+          allowedDomain: newAllowedDomain,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Failed to create company account.');
+        return;
+      }
 
-    const updated = [newComp, ...companies];
-    setCompanies(updated);
-    saveCompanies(updated);
+      setCompanies((prev) => [data.company, ...prev]);
 
-    const origin =
-      typeof window !== 'undefined' ? window.location.origin : 'https://smartdolfin-portal.vercel.app';
+      const origin =
+        typeof window !== 'undefined' ? window.location.origin : 'https://smartdolfin-portal.vercel.app';
 
-    setCreatedCompanyAccount({
-      companyName: newCompanyName,
-      adminName: newAdminName,
-      adminEmail: newCompanyEmail.trim(),
-      tempPass,
-      inviteLink: `${origin}/login`,
-      domain,
-    });
+      setCreatedCompanyAccount({
+        companyName: data.company.name,
+        adminName: data.company.adminName,
+        adminEmail: data.company.contactEmail,
+        tempPass,
+        inviteLink: `${origin}/login`,
+        domain: data.company.allowedDomain,
+      });
 
-    showToast(`Company account for "${newCompanyName}" created! They can now log in.`);
-    setNewCompanyName('');
-    setNewAdminName('');
-    setNewCompanyEmail('');
-    setNewAdminPassword('Safety@2026');
-    setNewAllowedDomain('');
+      showToast(`Company account for "${data.company.name}" saved to Supabase!`);
+      setNewCompanyName('');
+      setNewAdminName('');
+      setNewCompanyEmail('');
+      setNewAdminPassword('Safety@2026');
+      setNewAllowedDomain('');
+    } catch {
+      alert('Network error while creating company.');
+    }
   };
 
-  const handleDeleteCompany = (id: string, name: string) => {
+  const handleDeleteCompany = async (id: string, name: string) => {
     if (confirm(`Are you sure you want to remove ${name} and revoke company portal access?`)) {
-      const updated = companies.filter((c) => c.id !== id);
-      setCompanies(updated);
-      saveCompanies(updated);
-      showToast(`Company account "${name}" removed.`);
+      const res = await fetch(`/api/companies?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setCompanies((prev) => prev.filter((c) => c.id !== id));
+        showToast(`Company account "${name}" removed.`);
+      }
     }
   };
 

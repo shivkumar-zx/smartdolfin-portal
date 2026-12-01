@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { Company, Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
-import { getActiveUser, getCompanies, getOrders, saveOrders } from '@/lib/portal-store';
+import { getActiveUser } from '@/lib/portal-store';
 
 export default function SuperAdminOrdersPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
@@ -22,16 +22,28 @@ export default function SuperAdminOrdersPage() {
 
   useEffect(() => {
     setCurrentUser(getActiveUser());
-    setOrders(getOrders());
-    setCompanies(getCompanies());
+    Promise.all([
+      fetch('/api/orders').then((r) => r.json()),
+      fetch('/api/companies').then((r) => r.json()),
+    ])
+      .then(([ordersData, companiesData]) => {
+        if (ordersData.orders) setOrders(ordersData.orders);
+        if (companiesData.companies) setCompanies(companiesData.companies);
+      })
+      .catch(console.error);
   }, []);
 
-  const updateOrderStatus = (orderId: string, newStatus: Order['status']) => {
-    const updated = orders.map((ord) =>
-      ord.id === orderId ? { ...ord, status: newStatus } : ord
-    );
-    setOrders(updated);
-    saveOrders(updated);
+  const updateOrderStatus = async (orderId: string, newStatus: Order['status']) => {
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderCode: orderId, status: newStatus }),
+    });
+    if (res.ok) {
+      setOrders((prev) =>
+        prev.map((ord) => (ord.id === orderId ? { ...ord, status: newStatus } : ord))
+      );
+    }
   };
 
   if (currentUser && currentUser.role !== 'SUPER_ADMIN') {

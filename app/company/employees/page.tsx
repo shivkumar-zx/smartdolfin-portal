@@ -14,7 +14,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { UserSession } from '@/lib/mock-data';
-import { getActiveUser, getEmployees, saveEmployees } from '@/lib/portal-store';
+import { getActiveUser } from '@/lib/portal-store';
 
 export default function CompanyEmployeesPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
@@ -38,11 +38,16 @@ export default function CompanyEmployeesPage() {
   useEffect(() => {
     const user = getActiveUser();
     setCurrentUser(user);
-    if (user?.companyId) {
-      setCompanyEmployees(getEmployees(user.companyId));
-    } else if (user?.role === 'SUPER_ADMIN') {
-      setCompanyEmployees(getEmployees());
-    }
+    if (!user) return;
+    const url = user.companyId
+      ? `/api/employees?companyId=${encodeURIComponent(user.companyId)}`
+      : '/api/employees';
+    fetch(url)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.employees) setCompanyEmployees(data.employees);
+      })
+      .catch(console.error);
   }, []);
 
   const showToast = (msg: string) => {
@@ -50,87 +55,79 @@ export default function CompanyEmployeesPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleCreateEmployee = (e: React.FormEvent) => {
+  const handleCreateEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!empName || !empEmail || !currentUser) return;
-
-    const allEmps = getEmployees();
-    const exists = allEmps.some(
-      (emp) => emp.email.toLowerCase() === empEmail.trim().toLowerCase()
-    );
-    if (exists) {
-      alert('An employee with this email already exists.');
+    if (!empName || !empEmail || !currentUser?.companyId) {
+      alert('You must be signed in as a Company Admin to create employees.');
       return;
     }
 
-    const badge = empBadge.trim() || `EMP-${Math.floor(100 + Math.random() * 900)}`;
     const pass = empPassword.trim() || 'Worker@2026';
-
-    const newEmp: UserSession = {
-      id: `emp-${Date.now()}`,
-      name: empName.trim(),
-      email: empEmail.trim(),
-      role: 'EMPLOYEE',
-      companyId: currentUser.companyId || 'default-company',
-      companyName: currentUser.companyName || 'Corporate Partner',
-      department: empDept,
-      employeeBadgeId: badge,
-      status: 'ACTIVE',
-      password: pass,
-    };
-
-    const updatedAll = [newEmp, ...allEmps];
-    saveEmployees(updatedAll);
-    setCompanyEmployees(
-      currentUser.companyId
-        ? updatedAll.filter((u) => u.companyId === currentUser.companyId)
-        : updatedAll
-    );
-
-    setCreatedEmpDetails({
-      name: newEmp.name,
-      email: newEmp.email,
-      tempPass: pass,
-      badge,
-    });
-
-    showToast(`Account created for ${newEmp.name}! They can now log in.`);
-    setEmpName('');
-    setEmpEmail('');
-    setEmpBadge('');
-    setEmpPassword('Worker@2026');
-  };
-
-  const handleToggleStatus = (id: string) => {
-    const allEmps = getEmployees();
-    const updatedAll = allEmps.map((emp) => {
-      if (emp.id === id) {
-        const nextStatus: 'ACTIVE' | 'DEACTIVATED' =
-          emp.status === 'ACTIVE' ? 'DEACTIVATED' : 'ACTIVE';
-        return { ...emp, status: nextStatus };
+    try {
+      const res = await fetch('/api/employees', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: empName,
+          email: empEmail,
+          password: pass,
+          department: empDept,
+          employeeBadgeId: empBadge,
+          companyId: currentUser.companyId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Failed to create employee.');
+        return;
       }
-      return emp;
-    });
-    saveEmployees(updatedAll);
-    setCompanyEmployees(
-      currentUser?.companyId
-        ? updatedAll.filter((u) => u.companyId === currentUser.companyId)
-        : updatedAll
-    );
-    showToast('Employee status updated.');
+
+      setCompanyEmployees((prev) => [data.employee, ...prev]);
+      setCreatedEmpDetails({
+        name: data.employee.name,
+        email: data.employee.email,
+        tempPass: pass,
+        badge: data.employee.employeeBadgeId,
+      });
+
+      showToast(`Account created for ${data.employee.name} in Supabase!`);
+      setEmpName('');
+      setEmpEmail('');
+      setEmpBadge('');
+      setEmpPassword('Worker@2026');
+    } catch {
+      alert('Network error while creating employee.');
+    }
   };
 
-  const handleDeleteEmployee = (id: string, name: string) => {
-    if (confirm(`Revoke portal access for ${name}?`)) {
-      const allEmps = getEmployees();
-      const updatedAll = allEmps.filter((emp) => emp.id !== id);
-      saveEmployees(updatedAll);
-      setCompanyEmployees(
-        currentUser?.companyId
-          ? updatedAll.filter((u) => u.companyId === currentUser.companyId)
-          : updatedAll
+  const handleToggleStatus = async (id: string) => {
+    const target = companyEmployees.find((e) => e.id === id);
+    if (!target) return;
+    const nextIsActive = target.status !== 'ACTIVE';
+    const res = await fetch('/api/employees', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, isActive: nextIsActive }),
+    });
+    if (res.ok) {
+      setCompanyEmployees((prev) =>
+        prev.map((emp) =>
+          emp.id === id ? { ...emp, status: nextIsActive ? 'ACTIVE' : 'DEACTIVATED' } : emp
+        )
       );
-      showToast(`Employee "${name}" removed.`);
+      showToast('Employee status updated.');
+    }
+  };
+
+  const handleDeleteEmployee = async (id: string, name: string) => {
+    if (confirm(`Revoke portal access for ${name}?`)) {
+      const res = await fetch(`/api/employees?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setCompanyEmployees((prev) => prev.filter((emp) => emp.id !== id));
+        showToast(`Employee "${name}" removed.`);
+      }
     }
   };
 

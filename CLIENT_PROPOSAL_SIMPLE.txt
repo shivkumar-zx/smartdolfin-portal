@@ -12,7 +12,7 @@ You can review the details below:
 1. HOW THE PORTAL WORKS (SIMPLE 3 STEPS)
 ================================================================================
 
-1. Smart Dolfin onboards corporate client companies (e.g., corporate offices, partner businesses).
+1. Smart Dolfin onboards corporaate client companies (e.g., corporate offices, partner businesses).
 2. Their employees log into their company's private portal, browse Smart Dolfin products, and place purchase requests.
 3. The company's HR or Owner immediately receives an email with full order details and can click "Approve" or "Reject" directly from their email. Once approved, the order comes directly to Smart Dolfin for fulfillment and billing.
 

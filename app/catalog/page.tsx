@@ -22,7 +22,7 @@ import { getActiveUser, getCart, getOrders, getProducts, saveCart, saveOrders } 
 
 export default function CatalogPage() {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [categories] = useState(INITIAL_CATEGORIES);
+  const [categories, setCategories] = useState(INITIAL_CATEGORIES);
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -34,11 +34,17 @@ export default function CatalogPage() {
   const [justSubmitted, setJustSubmitted] = useState<boolean>(false);
   const [notesToHR, setNotesToHR] = useState<string>('');
 
-  // Sync products, active user, and saved cart from portal store
+  // Sync products from Supabase API, active user, and saved cart
   React.useEffect(() => {
-    setProducts(getProducts());
     setCurrentUser(getActiveUser());
     setCart(getCart());
+    fetch('/api/products')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.products && data.products.length > 0) setProducts(data.products);
+        if (data.categories && data.categories.length > 0) setCategories(data.categories);
+      })
+      .catch(console.error);
   }, []);
 
   // Filtering products
@@ -98,42 +104,48 @@ export default function CatalogPage() {
   const cartTotal = cart.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0);
   const cartItemCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
-  const handleSubmitRequisition = () => {
+  const handleSubmitRequisition = async () => {
     if (cart.length === 0) return;
     if (!currentUser) {
       alert('Please sign in with your Employee or Company account first to submit an order.');
       window.location.href = '/login';
       return;
     }
+    if (!currentUser.companyId) {
+      alert('Only Company Employees or Company Admins linked to a company can submit requisitions.');
+      return;
+    }
 
     setJustSubmitted(true);
 
-    const newOrder: Order = {
-      id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
-      companyId: currentUser.companyId || 'direct',
-      companyName: currentUser.companyName || 'Direct Corporate Order',
-      userId: currentUser.id,
-      userName: currentUser.name,
-      userEmail: currentUser.email,
-      userDepartment: currentUser.department || 'General',
-      items: cart,
-      totalAmount: cartTotal,
-      status: 'PENDING_APPROVAL',
-      notes: notesToHR.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    };
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: currentUser.id,
+          companyId: currentUser.companyId,
+          items: cart,
+          notes: notesToHR.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      setJustSubmitted(false);
 
-    const existingOrders = getOrders();
-    saveOrders([newOrder, ...existingOrders]);
+      if (!res.ok) {
+        alert(data.error || 'Failed to submit requisition.');
+        return;
+      }
 
-    setTimeout(() => {
       setCart([]);
       saveCart([]);
       setNotesToHR('');
-      setJustSubmitted(false);
       setIsCartOpen(false);
-      alert(`Requisition #${newOrder.id} submitted! Your Company HR Admin can now review and approve it.`);
-    }, 600);
+      alert(`Requisition #${data.order.id} submitted! Your Company HR Admin can now review and approve it.`);
+    } catch {
+      setJustSubmitted(false);
+      alert('Network error while submitting requisition.');
+    }
   };
 
   return (

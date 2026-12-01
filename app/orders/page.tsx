@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
-import { getActiveUser, getOrders } from '@/lib/portal-store';
+import { getActiveUser } from '@/lib/portal-store';
 
 export default function EmployeeOrdersPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
@@ -25,8 +25,12 @@ export default function EmployeeOrdersPage() {
     const user = getActiveUser();
     setCurrentUser(user);
     if (user) {
-      const allOrders = getOrders();
-      setOrders(allOrders.filter((o) => o.userId === user.id));
+      fetch(`/api/orders?userId=${encodeURIComponent(user.id)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.orders) setOrders(data.orders);
+        })
+        .catch(console.error);
     }
   }, []);
 

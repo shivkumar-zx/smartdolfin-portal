@@ -1,6 +1,7 @@
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
@@ -23,37 +24,41 @@ enum OrderStatus {
 }
 
 model Company {
-  id           String    @id @default(uuid())
-  name         String
-  slug         String    @unique
-  logoUrl      String?
-  contactEmail String
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  
-  users        User[]
-  orders       Order[]
+  id            String   @id @default(uuid())
+  name          String
+  slug          String   @unique
+  logoUrl       String?
+  contactEmail  String   @unique
+  adminName     String   @default("HR Admin")
+  allowedDomain String   @default("@company.com")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  users  User[]
+  orders Order[]
 }
 
 model User {
-  id           String    @id @default(uuid())
-  companyId    String?
-  company      Company?  @relation(fields: [companyId], references: [id])
-  name         String
-  email        String    @unique
-  passwordHash String
-  role         Role      @default(EMPLOYEE)
-  department   String?
-  createdAt    DateTime  @default(now())
-  
-  orders       Order[]
+  id              String   @id @default(uuid())
+  companyId       String?
+  company         Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name            String
+  email           String   @unique
+  passwordHash    String
+  role            Role     @default(EMPLOYEE)
+  department      String?
+  employeeBadgeId String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  orders Order[]
 }
 
 model Category {
-  id        String    @id @default(uuid())
-  name      String    @unique
-  slug      String    @unique
-  products  Product[]
+  id       String    @id @default(uuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
 }
 
 model Product {
@@ -66,41 +71,43 @@ model Product {
   price       Decimal     @db.Decimal(10, 2)
   stock       Int         @default(0)
   imageUrl    String
+  isPopular   Boolean     @default(false)
   isActive    Boolean     @default(true)
   createdAt   DateTime    @default(now())
-  
-  orderItems  OrderItem[]
+
+  orderItems OrderItem[]
 }
 
 model Order {
   id          String      @id @default(uuid())
+  orderCode   String      @unique
   companyId   String
-  company     Company     @relation(fields: [companyId], references: [id])
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
   userId      String
-  user        User        @relation(fields: [userId], references: [id])
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   totalAmount Decimal     @db.Decimal(10, 2)
   status      OrderStatus @default(PENDING_APPROVAL)
   notes       String?
   createdAt   DateTime    @default(now())
-  
-  items       OrderItem[]
-  approval    ApprovalLog?
+
+  items    OrderItem[]
+  approval ApprovalLog?
 }
 
 model OrderItem {
-  id        String   @id @default(uuid())
+  id        String  @id @default(uuid())
   orderId   String
-  order     Order    @relation(fields: [orderId], references: [id])
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId String
-  product   Product  @relation(fields: [productId], references: [id])
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   quantity  Int
-  unitPrice Decimal  @db.Decimal(10, 2)
+  unitPrice Decimal @db.Decimal(10, 2)
 }
 
 model ApprovalLog {
   id         String   @id @default(uuid())
   orderId    String   @unique
-  order      Order    @relation(fields: [orderId], references: [id])
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   action     String   // "APPROVED" or "REJECTED"
   adminEmail String
   reason     String?

@@ -11,7 +11,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { OFFICIAL_LOGO_URL } from '@/lib/mock-data';
-import { authenticateUser, setActiveUser } from '@/lib/portal-store';
+import { setActiveUser } from '@/lib/portal-store';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,30 +20,38 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setIsLoading(true);
 
-    setTimeout(() => {
-      const result = authenticateUser(email, password);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
       setIsLoading(false);
 
-      if (!result.success) {
-        setError(result.error);
+      if (!res.ok || !data.user) {
+        setError(data.error || 'Invalid email or password.');
         return;
       }
 
-      setActiveUser(result.user);
+      setActiveUser(data.user);
 
-      if (result.user.role === 'SUPER_ADMIN') {
+      if (data.user.role === 'SUPER_ADMIN') {
         router.push('/admin/companies');
-      } else if (result.user.role === 'COMPANY_ADMIN') {
+      } else if (data.user.role === 'COMPANY_ADMIN') {
         router.push('/approvals');
       } else {
         router.push('/catalog');
       }
-    }, 300);
+    } catch {
+      setIsLoading(false);
+      setError('Network error. Please try again.');
+    }
   };
 
   return (
