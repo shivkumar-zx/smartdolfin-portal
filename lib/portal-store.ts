@@ -2,6 +2,7 @@ import {
   Company,
   INITIAL_PRODUCTS,
   Order,
+  OrderItem,
   Product,
   SUPER_ADMIN_ACCOUNT,
   UserSession,
@@ -13,6 +14,7 @@ const KEYS = {
   EMPLOYEES: 'smartdolf_company_employees',
   ORDERS: 'smartdolf_orders',
   PRODUCTS: 'smartdolf_products',
+  CART: 'smartdolf_cart',
 };
 
 function safeParse<T>(raw: string | null, fallback: T): T {
@@ -81,6 +83,16 @@ export function getProducts(): Product[] {
 export function saveProducts(products: Product[]): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(products));
+}
+
+export function getCart(): OrderItem[] {
+  if (typeof window === 'undefined') return [];
+  return safeParse<OrderItem[]>(localStorage.getItem(KEYS.CART), []);
+}
+
+export function saveCart(items: OrderItem[]): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(KEYS.CART, JSON.stringify(items));
 }
 
 export function authenticateUser(

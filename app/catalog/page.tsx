@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Image from 'next/image';
+import Link from 'next/link';
 import { 
   Search, 
   Filter, 
@@ -13,11 +13,12 @@ import {
   ArrowRight, 
   Clock, 
   Sparkles,
-  AlertCircle
+  AlertCircle,
+  ClipboardList
 } from 'lucide-react';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, Product, OrderItem, Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
-import { getActiveUser, getOrders, getProducts, saveOrders } from '@/lib/portal-store';
+import { getActiveUser, getCart, getOrders, getProducts, saveCart, saveOrders } from '@/lib/portal-store';
 
 export default function CatalogPage() {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
@@ -33,10 +34,11 @@ export default function CatalogPage() {
   const [justSubmitted, setJustSubmitted] = useState<boolean>(false);
   const [notesToHR, setNotesToHR] = useState<string>('');
 
-  // Sync products and active user from portal store
+  // Sync products, active user, and saved cart from portal store
   React.useEffect(() => {
     setProducts(getProducts());
     setCurrentUser(getActiveUser());
+    setCart(getCart());
   }, []);
 
   // Filtering products
@@ -56,30 +58,30 @@ export default function CatalogPage() {
   const addToCart = (product: Product) => {
     setCart((prev) => {
       const existing = prev.find((item) => item.productId === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.productId === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [
-        ...prev,
-        {
-          productId: product.id,
-          productTitle: product.title,
-          quantity: 1,
-          unitPrice: product.price,
-          imageUrl: product.imageUrl,
-        },
-      ];
+      const next = existing
+        ? prev.map((item) =>
+            item.productId === product.id
+              ? { ...item, quantity: item.quantity + 1 }
+              : item
+          )
+        : [
+            ...prev,
+            {
+              productId: product.id,
+              productTitle: product.title,
+              quantity: 1,
+              unitPrice: product.price,
+              imageUrl: product.imageUrl,
+            },
+          ];
+      saveCart(next);
+      return next;
     });
-    setIsCartOpen(true);
   };
 
   const updateQuantity = (productId: string, delta: number) => {
     setCart((prev) => {
-      return prev
+      const next = prev
         .map((item) => {
           if (item.productId === productId) {
             const newQty = item.quantity + delta;
@@ -88,6 +90,8 @@ export default function CatalogPage() {
           return item;
         })
         .filter(Boolean) as OrderItem[];
+      saveCart(next);
+      return next;
     });
   };
 
@@ -124,6 +128,7 @@ export default function CatalogPage() {
 
     setTimeout(() => {
       setCart([]);
+      saveCart([]);
       setNotesToHR('');
       setJustSubmitted(false);
       setIsCartOpen(false);
@@ -142,19 +147,29 @@ export default function CatalogPage() {
           </p>
         </div>
 
-        {/* View Cart Button */}
-        <button
-          onClick={() => setIsCartOpen(true)}
-          className="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow-md transition-all shrink-0"
-        >
-          <ShoppingBag className="w-4 h-4" />
-          <span>Requisition Cart</span>
-          {cartItemCount > 0 && (
-            <span className="bg-amber-400 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded-full">
-              {cartItemCount}
-            </span>
-          )}
-        </button>
+        {/* Action Buttons: Order History & View Cart */}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            href="/orders"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs shadow-2xs transition-all"
+          >
+            <ClipboardList className="w-4 h-4 text-sky-600" />
+            <span>My Order History</span>
+          </Link>
+
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow-md transition-all"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>Requisition Cart</span>
+            {cartItemCount > 0 && (
+              <span className="bg-amber-400 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded-full">
+                {cartItemCount}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Main Layout: Sidebar Filters + Products Grid */}
@@ -264,10 +279,14 @@ export default function CatalogPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-              {filteredProducts.map((product) => (
+              {filteredProducts.map((product) => {
+                const cartItem = cart.find((item) => item.productId === product.id);
+                return (
                 <div
                   key={product.id}
-                  className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
+                  className={`group bg-white rounded-2xl border overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col justify-between ${
+                    cartItem ? 'border-sky-500 ring-2 ring-sky-500/15' : 'border-slate-200'
+                  }`}
                 >
                   <div>
                     {/* Product Image */}
@@ -281,6 +300,12 @@ export default function CatalogPage() {
                         <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 bg-amber-500 text-slate-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full shadow-xs">
                           <Sparkles className="w-3 h-3" />
                           <span>Popular</span>
+                        </div>
+                      )}
+                      {cartItem && (
+                        <div className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 bg-emerald-600 text-white font-extrabold text-[10px] px-2.5 py-0.5 rounded-full shadow-md">
+                          <Check className="w-3 h-3" />
+                          <span>In Cart: {cartItem.quantity}</span>
                         </div>
                       )}
                       <div className="absolute bottom-2.5 right-2.5 bg-black/60 backdrop-blur-xs text-white text-[10px] font-mono px-2 py-0.5 rounded">
@@ -309,16 +334,39 @@ export default function CatalogPage() {
                       <p className="text-sm font-extrabold text-slate-900">{formatINR(product.price)}</p>
                     </div>
 
-                    <button
-                      onClick={() => addToCart(product)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-sky-600 text-white font-medium text-xs transition-colors shadow-2xs"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add to Cart</span>
-                    </button>
+                    {cartItem ? (
+                      <div className="flex items-center gap-1 bg-sky-50 border border-sky-200 rounded-lg p-1">
+                        <button
+                          onClick={() => updateQuantity(product.id, -1)}
+                          className="w-6 h-6 rounded-md bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center border border-slate-200 transition-colors"
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span className="px-2 text-xs font-extrabold text-sky-900 min-w-[24px] text-center">
+                          {cartItem.quantity}
+                        </span>
+                        <button
+                          onClick={() => updateQuantity(product.id, 1)}
+                          className="w-6 h-6 rounded-md bg-sky-600 hover:bg-sky-500 text-white flex items-center justify-center transition-colors"
+                          aria-label="Increase quantity"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => addToCart(product)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-sky-600 text-white font-medium text-xs transition-colors shadow-2xs"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add to Cart</span>
+                      </button>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

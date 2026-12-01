@@ -12,6 +12,7 @@ import {
   LogOut,
   UserPlus,
   LogIn,
+  ClipboardList,
 } from 'lucide-react';
 import { OFFICIAL_LOGO_URL, UserSession } from '@/lib/mock-data';
 import { getActiveUser, setActiveUser } from '@/lib/portal-store';
@@ -107,6 +108,22 @@ export default function Navbar() {
                 <span>Product Catalog</span>
               </div>
             </Link>
+
+            {currentUser && (
+              <Link
+                href="/orders"
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  pathname === '/orders'
+                    ? 'bg-sky-600 text-white font-bold'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <div className="flex items-center gap-1.5">
+                  <ClipboardList className="w-4 h-4 text-sky-400" />
+                  <span>My Orders</span>
+                </div>
+              </Link>
+            )}
 
             {currentUser?.role === 'COMPANY_ADMIN' && (
               <>
