@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { UserSession } from '@/lib/mock-data';
 import { getActiveUser } from '@/lib/portal-store';
+import { getPortalLoginUrl } from '@/lib/utils';
 
 export default function CompanyEmployeesPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
@@ -369,11 +370,7 @@ export default function CompanyEmployeesPage() {
 
                 <button
                   onClick={() => {
-                    const origin =
-                      typeof window !== 'undefined'
-                        ? window.location.origin
-                        : 'https://smartdolfin-portal.vercel.app';
-                    const text = `Smart Dolfin Portal Access:\nEmployee: ${createdEmpDetails.name}\nEmail: ${createdEmpDetails.email}\nPassword: ${createdEmpDetails.tempPass}\nLogin: ${origin}/login`;
+                    const text = `Smart Dolfin Portal Access:\nEmployee: ${createdEmpDetails.name}\nEmail: ${createdEmpDetails.email}\nPassword: ${createdEmpDetails.tempPass}\nLogin: ${getPortalLoginUrl()}`;
                     navigator.clipboard.writeText(text);
                     alert('Employee credentials copied to clipboard!');
                   }}

@@ -15,7 +15,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { Company, UserSession } from '@/lib/mock-data';
-import { formatINR } from '@/lib/utils';
+import { formatINR, getPortalLoginUrl } from '@/lib/utils';
 import { getActiveUser } from '@/lib/portal-store';
 
 export default function CompaniesDirectoryPage() {
@@ -89,15 +89,12 @@ export default function CompaniesDirectoryPage() {
 
       setCompanies((prev) => [data.company, ...prev]);
 
-      const origin =
-        typeof window !== 'undefined' ? window.location.origin : 'https://smartdolfin-portal.vercel.app';
-
       setCreatedCompanyAccount({
         companyName: data.company.name,
         adminName: data.company.adminName,
         adminEmail: data.company.contactEmail,
         tempPass,
-        inviteLink: `${origin}/login`,
+        inviteLink: getPortalLoginUrl(),
         domain: data.company.allowedDomain,
       });
 

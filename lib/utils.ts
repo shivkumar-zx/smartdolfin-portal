@@ -13,3 +13,16 @@ export function formatINR(amount: number | string): string {
     maximumFractionDigits: 0,
   }).format(numeric);
 }
+
+export function getPortalLoginUrl(): string {
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    return `${process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/login`;
+  }
+  if (typeof window !== "undefined") {
+    if (window.location.hostname.endsWith(".vercel.app")) {
+      return "https://smartdolfin-portal.vercel.app/login";
+    }
+    return `${window.location.origin}/login`;
+  }
+  return "https://smartdolfin-portal.vercel.app/login";
+}
