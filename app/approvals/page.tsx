@@ -1,83 +1,123 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  CheckCircle2, 
-  XCircle, 
-  Clock, 
-  Building2, 
-  AlertCircle, 
-  Check, 
-  X, 
-  ExternalLink, 
-  ChevronRight, 
-  TrendingUp, 
-  User, 
-  ShieldCheck 
+import {
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Building2,
+  Check,
+  X,
+  TrendingUp,
+  User,
+  Lock,
 } from 'lucide-react';
-import { INITIAL_ORDERS, Order } from '@/lib/mock-data';
+import { Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
+import { getActiveUser, getOrders, saveOrders } from '@/lib/portal-store';
 
 export default function ApprovalsPage() {
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
+  const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [activeTab, setActiveTab] = useState<'pending' | 'history'>('pending');
   const [rejectionModalOrder, setRejectionModalOrder] = useState<Order | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const user = getActiveUser();
+    setCurrentUser(user);
+    if (user?.companyId) {
+      setOrders(getOrders(user.companyId));
+    } else if (user?.role === 'SUPER_ADMIN') {
+      setOrders(getOrders());
+    }
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // 1-Click Approve Order
   const handleApprove = (orderId: string) => {
-    setOrders((prev) =>
-      prev.map((ord) =>
-        ord.id === orderId
-          ? {
-              ...ord,
-              status: 'APPROVED',
-              approvedAt: new Date().toISOString(),
-            }
-          : ord
-      )
+    const allOrders = getOrders();
+    const updatedAll = allOrders.map((ord) =>
+      ord.id === orderId
+        ? {
+            ...ord,
+            status: 'APPROVED' as const,
+            approvedAt: new Date().toISOString(),
+          }
+        : ord
+    );
+    saveOrders(updatedAll);
+    setOrders(
+      currentUser?.companyId
+        ? updatedAll.filter((o) => o.companyId === currentUser.companyId)
+        : updatedAll
     );
     showToast(`Order #${orderId} approved successfully and routed to Smart Dolfin!`);
   };
 
-  // Reject Order with reason
   const handleConfirmReject = () => {
     if (!rejectionModalOrder) return;
-    setOrders((prev) =>
-      prev.map((ord) =>
-        ord.id === rejectionModalOrder.id
-          ? {
-              ...ord,
-              status: 'REJECTED',
-              rejectionReason: rejectionReason || 'Budget limit reached',
-            }
-          : ord
-      )
+    const allOrders = getOrders();
+    const updatedAll = allOrders.map((ord) =>
+      ord.id === rejectionModalOrder.id
+        ? {
+            ...ord,
+            status: 'REJECTED' as const,
+            rejectionReason: rejectionReason || 'Budget limit reached',
+          }
+        : ord
+    );
+    saveOrders(updatedAll);
+    setOrders(
+      currentUser?.companyId
+        ? updatedAll.filter((o) => o.companyId === currentUser.companyId)
+        : updatedAll
     );
     showToast(`Order #${rejectionModalOrder.id} has been rejected.`);
     setRejectionModalOrder(null);
     setRejectionReason('');
   };
 
+  if (!currentUser || (currentUser.role !== 'COMPANY_ADMIN' && currentUser.role !== 'SUPER_ADMIN')) {
+    return (
+      <div className="max-w-md mx-auto mt-16 bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-4 shadow-sm">
+        <Lock className="w-10 h-10 text-slate-400 mx-auto" />
+        <h2 className="text-lg font-extrabold text-slate-900">Company HR Access Required</h2>
+        <p className="text-xs text-slate-500">
+          Please sign in with your Company Admin (HR / Owner) account to review and approve employee orders.
+        </p>
+        <Link
+          href="/login"
+          className="inline-block px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+        >
+          Go to Login
+        </Link>
+      </div>
+    );
+  }
+
   const pendingOrders = orders.filter((o) => o.status === 'PENDING_APPROVAL');
   const historyOrders = orders.filter((o) => o.status !== 'PENDING_APPROVAL');
 
   const totalCompanySpend = orders
-    .filter((o) => o.status === 'APPROVED' || o.status === 'DISPATCHED' || o.status === 'COMPLETED')
+    .filter(
+      (o) =>
+        o.status === 'APPROVED' ||
+        o.status === 'PROCESSING' ||
+        o.status === 'DISPATCHED' ||
+        o.status === 'COMPLETED'
+    )
     .reduce((sum, o) => sum + o.totalAmount, 0);
 
   return (
     <div className="space-y-8">
-      {/* Toast Alert */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 text-xs font-semibold animate-fade-in">
+        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
@@ -88,15 +128,16 @@ export default function ApprovalsPage() {
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full w-fit mb-1 border border-emerald-200">
             <Building2 className="w-3.5 h-3.5" />
-            <span>Acme Tech Solutions • HR Portal</span>
+            <span>{currentUser.companyName || 'Company HR'} • Approval Desk</span>
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Requisition & Approval Desk</h1>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+            Requisition & Approval Desk
+          </h1>
           <p className="text-xs text-slate-500">
             Review, authorize, or reject employee purchase requests. Approved orders route directly to Smart Dolfin for fulfillment.
           </p>
         </div>
 
-        {/* Tab Toggle & Manage Employees Link */}
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/company/employees"
@@ -136,7 +177,7 @@ export default function ApprovalsPage() {
         </div>
       </div>
 
-      {/* Top Company Stats Summary */}
+      {/* Top Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
           <p className="text-xs font-semibold text-slate-500">Pending Authorization</p>
@@ -160,34 +201,39 @@ export default function ApprovalsPage() {
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <p className="text-xs font-semibold text-slate-500">Dual-Channel Approval</p>
+          <p className="text-xs font-semibold text-slate-500">Company Isolation</p>
           <div className="flex items-baseline justify-between mt-2">
-            <h3 className="text-sm font-bold text-slate-900">Email & Web 1-Click</h3>
+            <h3 className="text-sm font-bold text-slate-900 truncate">
+              {currentUser.companyName || 'Scoped'}
+            </h3>
             <span className="text-[11px] text-sky-700 bg-sky-50 font-bold px-2 py-0.5 rounded-md">
-              Instant HMAC
+              Private
             </span>
           </div>
         </div>
       </div>
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       {activeTab === 'pending' ? (
         <div className="space-y-4">
-          <h2 className="text-sm font-bold text-slate-800">Awaiting Your Approval ({pendingOrders.length})</h2>
+          <h2 className="text-sm font-bold text-slate-800">
+            Awaiting Your Approval ({pendingOrders.length})
+          </h2>
 
           {pendingOrders.length === 0 ? (
             <div className="text-center py-16 bg-white rounded-2xl border border-slate-200 p-8 space-y-3">
               <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
-              <h3 className="text-sm font-bold text-slate-900">All caught up!</h3>
-              <p className="text-xs text-slate-500">No pending requisitions are currently waiting for your review.</p>
+              <h3 className="text-sm font-bold text-slate-900">No pending requests</h3>
+              <p className="text-xs text-slate-500">
+                When your employees submit product requests from the catalog, they will appear here for approval.
+              </p>
             </div>
           ) : (
             pendingOrders.map((order) => (
-              <div 
-                key={order.id} 
+              <div
+                key={order.id}
                 className="bg-white rounded-2xl border border-amber-200/80 shadow-xs hover:shadow-md transition-shadow p-5 sm:p-6 space-y-4"
               >
-                {/* Order Top Bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-xs font-bold bg-slate-900 text-white px-2.5 py-1 rounded-md">
@@ -206,25 +252,32 @@ export default function ApprovalsPage() {
 
                   <div className="text-right">
                     <span className="text-[10px] text-slate-400 font-medium block">Total Value</span>
-                    <span className="text-lg font-black text-slate-900">{formatINR(order.totalAmount)}</span>
+                    <span className="text-lg font-black text-slate-900">
+                      {formatINR(order.totalAmount)}
+                    </span>
                   </div>
                 </div>
 
-                {/* Items Breakdown */}
                 <div className="space-y-2">
                   <p className="text-xs font-bold text-slate-700">Requested Items:</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {order.items.map((item, idx) => (
-                      <div key={idx} className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-100">
-                        <img 
-                          src={item.imageUrl} 
-                          alt={item.productTitle} 
-                          className="w-12 h-12 rounded-lg object-cover bg-slate-200 shrink-0" 
+                      <div
+                        key={idx}
+                        className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-100"
+                      >
+                        <img
+                          src={item.imageUrl}
+                          alt={item.productTitle}
+                          className="w-12 h-12 rounded-lg object-cover bg-slate-200 shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-xs text-slate-800 truncate">{item.productTitle}</p>
+                          <p className="font-semibold text-xs text-slate-800 truncate">
+                            {item.productTitle}
+                          </p>
                           <p className="text-[11px] text-slate-500">
-                            Qty: <strong className="text-slate-800">{item.quantity}</strong> × {formatINR(item.unitPrice)}
+                            Qty: <strong className="text-slate-800">{item.quantity}</strong> ×{' '}
+                            {formatINR(item.unitPrice)}
                           </p>
                         </div>
                       </div>
@@ -232,7 +285,6 @@ export default function ApprovalsPage() {
                   </div>
                 </div>
 
-                {/* Optional Note */}
                 {order.notes && (
                   <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-xs text-amber-900">
                     <strong className="font-bold">Employee Note: </strong>
@@ -240,7 +292,6 @@ export default function ApprovalsPage() {
                   </div>
                 )}
 
-                {/* Action Buttons */}
                 <div className="pt-2 flex flex-wrap items-center justify-end gap-3">
                   <button
                     onClick={() => setRejectionModalOrder(order)}
@@ -263,62 +314,70 @@ export default function ApprovalsPage() {
           )}
         </div>
       ) : (
-        /* History Tab */
         <div className="space-y-4">
-          <h2 className="text-sm font-bold text-slate-800">Historical Decisions ({historyOrders.length})</h2>
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4">Order ID</th>
-                    <th className="py-3 px-4">Employee</th>
-                    <th className="py-3 px-4">Items</th>
-                    <th className="py-3 px-4">Amount</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Decision Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {historyOrders.map((ord) => (
-                    <tr key={ord.id} className="hover:bg-slate-50/50">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{ord.id}</td>
-                      <td className="py-3 px-4">
-                        <p className="font-semibold text-slate-900">{ord.userName}</p>
-                        <p className="text-[10px] text-slate-400">{ord.userDepartment}</p>
-                      </td>
-                      <td className="py-3 px-4 text-slate-600">
-                        {ord.items.map((i) => `${i.productTitle} (${i.quantity})`).join(', ')}
-                      </td>
-                      <td className="py-3 px-4 font-bold text-slate-900">{formatINR(ord.totalAmount)}</td>
-                      <td className="py-3 px-4">
-                        {ord.status === 'APPROVED' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                            <Check className="w-3 h-3" /> Approved
-                          </span>
-                        ) : ord.status === 'DISPATCHED' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">
-                            Dispatched
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">
-                            <X className="w-3 h-3" /> Rejected
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-slate-400 text-[11px]">
-                        {ord.approvedAt ? new Date(ord.approvedAt).toLocaleDateString() : 'N/A'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <h2 className="text-sm font-bold text-slate-800">
+            Historical Decisions ({historyOrders.length})
+          </h2>
+          {historyOrders.length === 0 ? (
+            <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 p-8 text-xs text-slate-500">
+              No approved or rejected orders yet.
             </div>
-          </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
+                    <tr>
+                      <th className="py-3 px-4">Order ID</th>
+                      <th className="py-3 px-4">Employee</th>
+                      <th className="py-3 px-4">Items</th>
+                      <th className="py-3 px-4">Amount</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Decision Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {historyOrders.map((ord) => (
+                      <tr key={ord.id} className="hover:bg-slate-50/50">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-900">{ord.id}</td>
+                        <td className="py-3 px-4">
+                          <p className="font-semibold text-slate-900">{ord.userName}</p>
+                          <p className="text-[10px] text-slate-400">{ord.userDepartment}</p>
+                        </td>
+                        <td className="py-3 px-4 text-slate-600">
+                          {ord.items.map((i) => `${i.productTitle} (${i.quantity})`).join(', ')}
+                        </td>
+                        <td className="py-3 px-4 font-bold text-slate-900">
+                          {formatINR(ord.totalAmount)}
+                        </td>
+                        <td className="py-3 px-4">
+                          {ord.status === 'APPROVED' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                              <Check className="w-3 h-3" /> Approved
+                            </span>
+                          ) : ord.status === 'DISPATCHED' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">
+                              Dispatched
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">
+                              <X className="w-3 h-3" /> Rejected
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-slate-400 text-[11px]">
+                          {ord.approvedAt ? new Date(ord.approvedAt).toLocaleDateString() : 'N/A'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Rejection Modal with Reason */}
       {rejectionModalOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
@@ -335,14 +394,14 @@ export default function ApprovalsPage() {
             </div>
 
             <p className="text-xs text-slate-600">
-              Provide an optional reason for rejecting this requisition. The employee will receive this in their notification email.
+              Provide an optional reason for rejecting this requisition.
             </p>
 
             <textarea
               rows={3}
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="e.g. Budget limit exceeded for Q4, please submit in next cycle."
+              placeholder="e.g. Budget limit exceeded for this quarter."
               className="w-full text-xs p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
             />
 

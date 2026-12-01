@@ -1,37 +1,35 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { 
-  Building2, 
-  Users, 
-  Plus, 
-  Check, 
-  X, 
-  ExternalLink, 
-  Mail, 
+import Link from 'next/link';
+import {
+  Building2,
+  Users,
+  Plus,
+  Check,
+  X,
+  Mail,
   Copy,
-  TrendingUp,
-  ShieldCheck,
-  Key,
   Globe,
+  Trash2,
   Lock,
-  Trash2
 } from 'lucide-react';
-import { INITIAL_COMPANIES, Company } from '@/lib/mock-data';
+import { Company, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
-
-export interface CompanyWithAccount extends Company {
-  adminName?: string;
-  allowedDomain?: string;
-  initialPassword?: string;
-}
+import {
+  getActiveUser,
+  getCompanies,
+  getEmployees,
+  getOrders,
+  saveCompanies,
+} from '@/lib/portal-store';
 
 export default function CompaniesDirectoryPage() {
-  const [companies, setCompanies] = useState<CompanyWithAccount[]>(INITIAL_COMPANIES);
+  const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Form states for new company account
   const [newCompanyName, setNewCompanyName] = useState('');
   const [newAdminName, setNewAdminName] = useState('');
   const [newCompanyEmail, setNewCompanyEmail] = useState('');
@@ -46,16 +44,29 @@ export default function CompaniesDirectoryPage() {
     domain: string;
   } | null>(null);
 
-  // Sync from localStorage
   useEffect(() => {
-    const saved = localStorage.getItem('smartdolf_companies');
-    if (saved) {
-      try {
-        setCompanies(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    setCurrentUser(getActiveUser());
+    const storedCompanies = getCompanies();
+    const allEmps = getEmployees();
+    const allOrders = getOrders();
+
+    // Compute live employee count & spend per company
+    const enriched = storedCompanies.map((c) => {
+      const empCount = allEmps.filter((e) => e.companyId === c.id).length;
+      const spend = allOrders
+        .filter(
+          (o) =>
+            o.companyId === c.id &&
+            (o.status === 'APPROVED' ||
+              o.status === 'PROCESSING' ||
+              o.status === 'DISPATCHED' ||
+              o.status === 'COMPLETED')
+        )
+        .reduce((sum, o) => sum + o.totalAmount, 0);
+      return { ...c, employeeCount: empCount, totalSpend: spend };
+    });
+
+    setCompanies(enriched);
   }, []);
 
   const showToast = (msg: string) => {
@@ -63,61 +74,50 @@ export default function CompaniesDirectoryPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const saveCompanies = (updated: CompanyWithAccount[]) => {
-    setCompanies(updated);
-    localStorage.setItem('smartdolf_companies', JSON.stringify(updated));
-  };
-
   const handleCreateCompanyAccount = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCompanyName || !newCompanyEmail || !newAdminName) return;
 
-    const slug = newCompanyName.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
-    const domain = newAllowedDomain || (newCompanyEmail.includes('@') ? '@' + newCompanyEmail.split('@')[1] : '@company.com');
-    const tempPass = newAdminPassword || 'Welcome@2026';
+    const slug = newCompanyName
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '-')
+      .replace(/-+/g, '-');
+    const domain =
+      newAllowedDomain ||
+      (newCompanyEmail.includes('@') ? '@' + newCompanyEmail.split('@')[1] : '@company.com');
+    const tempPass = newAdminPassword || 'Safety@2026';
 
-    const newComp: CompanyWithAccount = {
+    const newComp: Company = {
       id: `comp-${Date.now()}`,
       name: newCompanyName,
       slug,
-      contactEmail: newCompanyEmail,
-      adminName: newAdminName,
+      contactEmail: newCompanyEmail.trim(),
+      adminName: newAdminName.trim(),
       allowedDomain: domain,
       initialPassword: tempPass,
-      employeeCount: 1,
+      employeeCount: 0,
       totalSpend: 0,
       status: 'ACTIVE',
+      createdAt: new Date().toISOString(),
     };
 
     const updated = [newComp, ...companies];
+    setCompanies(updated);
     saveCompanies(updated);
 
-    // Also register user into mock users store
-    const newUser = {
-      id: `user-admin-${Date.now()}`,
-      name: newAdminName,
-      email: newCompanyEmail,
-      role: 'COMPANY_ADMIN',
-      companyId: newComp.id,
-      companyName: newComp.name,
-      department: 'Corporate HR & Administration',
-    };
-    const savedUsers = JSON.parse(localStorage.getItem('smartdolf_users') || '[]');
-    localStorage.setItem('smartdolf_users', JSON.stringify([newUser, ...savedUsers]));
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'https://smartdolfin-portal.vercel.app';
 
-    const invite = `https://portal.thesmartdolfin.com/login?company=${slug}`;
     setCreatedCompanyAccount({
       companyName: newCompanyName,
       adminName: newAdminName,
-      adminEmail: newCompanyEmail,
+      adminEmail: newCompanyEmail.trim(),
       tempPass,
-      inviteLink: invite,
+      inviteLink: `${origin}/login`,
       domain,
     });
 
-    showToast(`Company account for "${newCompanyName}" created successfully!`);
-
-    // Reset inputs
+    showToast(`Company account for "${newCompanyName}" created! They can now log in.`);
     setNewCompanyName('');
     setNewAdminName('');
     setNewCompanyEmail('');
@@ -127,17 +127,35 @@ export default function CompaniesDirectoryPage() {
 
   const handleDeleteCompany = (id: string, name: string) => {
     if (confirm(`Are you sure you want to remove ${name} and revoke company portal access?`)) {
-      const updated = companies.filter(c => c.id !== id);
+      const updated = companies.filter((c) => c.id !== id);
+      setCompanies(updated);
       saveCompanies(updated);
-      showToast(`Company account removed.`);
+      showToast(`Company account "${name}" removed.`);
     }
   };
 
+  if (currentUser && currentUser.role !== 'SUPER_ADMIN') {
+    return (
+      <div className="max-w-md mx-auto mt-16 bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-4 shadow-sm">
+        <Lock className="w-10 h-10 text-slate-400 mx-auto" />
+        <h2 className="text-lg font-extrabold text-slate-900">Super Admin Access Only</h2>
+        <p className="text-xs text-slate-500">
+          Only Smart Dolfin Super Admin can provision or manage corporate client accounts.
+        </p>
+        <Link
+          href="/login"
+          className="inline-block px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
+        >
+          Switch Account
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
-      {/* Toast Alert */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2 text-xs font-semibold animate-fade-in">
+        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2 text-xs font-semibold">
           <Check className="w-4 h-4 text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
@@ -150,9 +168,11 @@ export default function CompaniesDirectoryPage() {
             <Users className="w-3.5 h-3.5" />
             <span>Corporate Account Provisioning • Super Admin</span>
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Corporate Client Accounts</h1>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+            Corporate Client Accounts
+          </h1>
           <p className="text-xs text-slate-500">
-            Create and issue dedicated portal accounts for partner corporations. Set primary HR Admin credentials and restrict email domains.
+            Create and issue dedicated portal accounts for partner corporations. Send these credentials so they can log in and create employee accounts.
           </p>
         </div>
 
@@ -168,65 +188,91 @@ export default function CompaniesDirectoryPage() {
         </button>
       </div>
 
-      {/* Directory Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {companies.map((comp) => (
-          <div 
-            key={comp.id} 
-            className="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs hover:shadow-lg transition-all space-y-4 flex flex-col justify-between"
-          >
-            <div className="space-y-4">
-              <div className="flex items-start justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold border border-indigo-100">
-                  <Building2 className="w-6 h-6" />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {comp.status}
-                  </span>
-                  <button
-                    onClick={() => handleDeleteCompany(comp.id, comp.name)}
-                    className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
-                    title="Delete Account"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-extrabold text-base text-slate-900">{comp.name}</h3>
-                <p className="text-xs text-slate-400 font-mono mt-0.5">workspace: /{comp.slug}</p>
-                {comp.adminName && (
-                  <p className="text-xs font-medium text-slate-600 mt-1">HR Lead: <strong className="text-slate-800">{comp.adminName}</strong></p>
-                )}
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <p className="text-[10px] text-slate-400 font-medium">Authorized Staff</p>
-                  <p className="text-sm font-extrabold text-slate-800">{comp.employeeCount} Members</p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-slate-400 font-medium">Total Spend (INR)</p>
-                  <p className="text-sm font-extrabold text-slate-800">{formatINR(comp.totalSpend)}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
-              <div className="flex items-center gap-1.5 truncate">
-                <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                <span className="truncate">{comp.contactEmail}</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-indigo-700 font-semibold">
-                <Globe className="w-3 h-3 shrink-0" />
-                <span>Domain: {comp.allowedDomain || '@' + comp.contactEmail.split('@')[1]}</span>
-              </div>
-            </div>
+      {/* Empty State or Directory Grid */}
+      {companies.length === 0 ? (
+        <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300 p-8 space-y-4">
+          <Building2 className="w-12 h-12 text-indigo-400 mx-auto" />
+          <div className="space-y-1">
+            <h3 className="text-base font-extrabold text-slate-900">No Company Accounts Yet</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Create your first corporate client account. Once created, you can sign in with that company’s email and password to add employees and test approvals.
+            </p>
           </div>
-        ))}
-      </div>
+          <button
+            onClick={() => {
+              setCreatedCompanyAccount(null);
+              setIsModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Create First Company Account</span>
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {companies.map((comp) => (
+            <div
+              key={comp.id}
+              className="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs hover:shadow-lg transition-all space-y-4 flex flex-col justify-between"
+            >
+              <div className="space-y-4">
+                <div className="flex items-start justify-between">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold border border-indigo-100">
+                    <Building2 className="w-6 h-6" />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      {comp.status}
+                    </span>
+                    <button
+                      onClick={() => handleDeleteCompany(comp.id, comp.name)}
+                      className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
+                      title="Delete Account"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">{comp.name}</h3>
+                  <p className="text-xs text-slate-400 font-mono mt-0.5">workspace: /{comp.slug}</p>
+                  <p className="text-xs font-medium text-slate-600 mt-1">
+                    HR Lead: <strong className="text-slate-800">{comp.adminName}</strong>
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <p className="text-[10px] text-slate-400 font-medium">Authorized Staff</p>
+                    <p className="text-sm font-extrabold text-slate-800">
+                      {comp.employeeCount} Members
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-slate-400 font-medium">Approved Spend</p>
+                    <p className="text-sm font-extrabold text-slate-800">
+                      {formatINR(comp.totalSpend)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                <div className="flex items-center gap-1.5 truncate">
+                  <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                  <span className="truncate">{comp.contactEmail}</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-indigo-700 font-semibold">
+                  <Globe className="w-3 h-3 shrink-0" />
+                  <span>Domain: {comp.allowedDomain}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Modal: Create Company Account */}
       {isModalOpen && (
@@ -235,9 +281,11 @@ export default function CompaniesDirectoryPage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-extrabold text-base text-slate-900">Provision Corporate Account</h3>
+                <h3 className="font-extrabold text-base text-slate-900">
+                  Provision Corporate Account
+                </h3>
               </div>
-              <button 
+              <button
                 onClick={() => setIsModalOpen(false)}
                 className="text-slate-400 hover:text-slate-700"
               >
@@ -252,31 +300,44 @@ export default function CompaniesDirectoryPage() {
                   <span>Account Successfully Provisioned!</span>
                 </div>
                 <p className="text-xs text-emerald-900">
-                  Here are the generated login credentials for the corporate HR admin of <strong>{createdCompanyAccount.companyName}</strong>:
+                  Use or send these exact credentials to log in as{' '}
+                  <strong>{createdCompanyAccount.companyName}</strong> HR Admin:
                 </p>
 
                 <div className="p-3.5 rounded-xl bg-white border border-emerald-300 space-y-2 text-xs font-mono">
                   <div>
-                    <span className="text-slate-400 text-[10px] uppercase font-bold block">HR Admin Email:</span>
+                    <span className="text-slate-400 text-[10px] uppercase font-bold block">
+                      HR Admin Email:
+                    </span>
                     <strong className="text-slate-900">{createdCompanyAccount.adminEmail}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] uppercase font-bold block">Temporary Password:</span>
-                    <strong className="text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">{createdCompanyAccount.tempPass}</strong>
+                    <span className="text-slate-400 text-[10px] uppercase font-bold block">
+                      Password:
+                    </span>
+                    <strong className="text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                      {createdCompanyAccount.tempPass}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] uppercase font-bold block">Allowed Employee Domain:</span>
+                    <span className="text-slate-400 text-[10px] uppercase font-bold block">
+                      Allowed Employee Domain:
+                    </span>
                     <strong className="text-slate-800">{createdCompanyAccount.domain}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] uppercase font-bold block">Portal Login URL:</span>
-                    <span className="text-sky-600 break-all select-all">{createdCompanyAccount.inviteLink}</span>
+                    <span className="text-slate-400 text-[10px] uppercase font-bold block">
+                      Portal Login URL:
+                    </span>
+                    <span className="text-sky-600 break-all select-all">
+                      {createdCompanyAccount.inviteLink}
+                    </span>
                   </div>
                 </div>
 
                 <button
                   onClick={() => {
-                    const text = `Smart Dolfin Corporate Portal Access Details:\nCompany: ${createdCompanyAccount.companyName}\nAdmin: ${createdCompanyAccount.adminName}\nEmail: ${createdCompanyAccount.adminEmail}\nPassword: ${createdCompanyAccount.tempPass}\nPortal Link: ${createdCompanyAccount.inviteLink}`;
+                    const text = `Smart Dolfin Corporate Portal Access Details:\nCompany: ${createdCompanyAccount.companyName}\nAdmin: ${createdCompanyAccount.adminName}\nEmail: ${createdCompanyAccount.adminEmail}\nPassword: ${createdCompanyAccount.tempPass}\nPortal Login: ${createdCompanyAccount.inviteLink}`;
                     navigator.clipboard.writeText(text);
                     alert('Credentials copied to clipboard!');
                   }}
@@ -295,14 +356,16 @@ export default function CompaniesDirectoryPage() {
                     required
                     value={newCompanyName}
                     onChange={(e) => setNewCompanyName(e.target.value)}
-                    placeholder="e.g. Larsen & Toubro / Mahindra Logistics"
+                    placeholder="e.g. Reliance Marine / Mahindra Logistics"
                     className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-medium"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-800">HR / Procurement Head Name *</label>
+                    <label className="text-xs font-bold text-slate-800">
+                      HR / Owner Name *
+                    </label>
                     <input
                       type="text"
                       required
@@ -314,13 +377,15 @@ export default function CompaniesDirectoryPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-800">Primary Contact Email *</label>
+                    <label className="text-xs font-bold text-slate-800">
+                      HR Admin Email *
+                    </label>
                     <input
                       type="email"
                       required
                       value={newCompanyEmail}
                       onChange={(e) => setNewCompanyEmail(e.target.value)}
-                      placeholder="e.g. vikram.m@lntecc.com"
+                      placeholder="e.g. hr@company.com"
                       className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-medium"
                     />
                   </div>
@@ -328,7 +393,7 @@ export default function CompaniesDirectoryPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-800">Initial Password *</label>
+                    <label className="text-xs font-bold text-slate-800">Login Password *</label>
                     <input
                       type="text"
                       required
@@ -340,19 +405,18 @@ export default function CompaniesDirectoryPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-800">Allowed Email Domain</label>
+                    <label className="text-xs font-bold text-slate-800">
+                      Allowed Email Domain
+                    </label>
                     <input
                       type="text"
                       value={newAllowedDomain}
                       onChange={(e) => setNewAllowedDomain(e.target.value)}
-                      placeholder="e.g. @lntecc.com"
+                      placeholder="e.g. @company.com"
                       className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono font-medium"
                     />
                   </div>
                 </div>
-                <p className="text-[10px] text-slate-400">
-                  Only employees with this email domain will be authorized to log in under this corporate portal.
-                </p>
 
                 <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                   <button

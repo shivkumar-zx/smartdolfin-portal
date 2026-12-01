@@ -15,12 +15,14 @@ import {
   Sparkles,
   AlertCircle
 } from 'lucide-react';
-import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, Product, OrderItem } from '@/lib/mock-data';
+import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, Product, OrderItem, Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
+import { getActiveUser, getOrders, getProducts, saveOrders } from '@/lib/portal-store';
 
 export default function CatalogPage() {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [categories] = useState(INITIAL_CATEGORIES);
+  const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [maxPrice, setMaxPrice] = useState<number>(6000);
@@ -31,16 +33,10 @@ export default function CatalogPage() {
   const [justSubmitted, setJustSubmitted] = useState<boolean>(false);
   const [notesToHR, setNotesToHR] = useState<string>('');
 
-  // Sync products from localStorage if super admin updated them
+  // Sync products and active user from portal store
   React.useEffect(() => {
-    const saved = localStorage.getItem('smartdolf_products');
-    if (saved) {
-      try {
-        setProducts(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    setProducts(getProducts());
+    setCurrentUser(getActiveUser());
   }, []);
 
   // Filtering products
@@ -100,14 +96,39 @@ export default function CatalogPage() {
 
   const handleSubmitRequisition = () => {
     if (cart.length === 0) return;
+    if (!currentUser) {
+      alert('Please sign in with your Employee or Company account first to submit an order.');
+      window.location.href = '/login';
+      return;
+    }
+
     setJustSubmitted(true);
+
+    const newOrder: Order = {
+      id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
+      companyId: currentUser.companyId || 'direct',
+      companyName: currentUser.companyName || 'Direct Corporate Order',
+      userId: currentUser.id,
+      userName: currentUser.name,
+      userEmail: currentUser.email,
+      userDepartment: currentUser.department || 'General',
+      items: cart,
+      totalAmount: cartTotal,
+      status: 'PENDING_APPROVAL',
+      notes: notesToHR.trim() || undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    const existingOrders = getOrders();
+    saveOrders([newOrder, ...existingOrders]);
+
     setTimeout(() => {
       setCart([]);
       setNotesToHR('');
       setJustSubmitted(false);
       setIsCartOpen(false);
-      alert('Requisition submitted! Your HR admin has been notified via email for approval.');
-    }, 1500);
+      alert(`Requisition #${newOrder.id} submitted! Your Company HR Admin can now review and approve it.`);
+    }, 600);
   };
 
   return (
