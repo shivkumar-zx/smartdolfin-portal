@@ -9,9 +9,8 @@ import {
   CheckCircle2,
   Sparkles,
   AlertCircle,
-  ShieldCheck,
 } from 'lucide-react';
-import { OFFICIAL_LOGO_URL, SUPER_ADMIN_ACCOUNT } from '@/lib/mock-data';
+import { OFFICIAL_LOGO_URL } from '@/lib/mock-data';
 import { authenticateUser, setActiveUser } from '@/lib/portal-store';
 
 export default function LoginPage() {
@@ -45,12 +44,6 @@ export default function LoginPage() {
         router.push('/catalog');
       }
     }, 300);
-  };
-
-  const fillSuperAdmin = () => {
-    setEmail(SUPER_ADMIN_ACCOUNT.email);
-    setPassword(SUPER_ADMIN_ACCOUNT.password || '');
-    setError(null);
   };
 
   return (
@@ -173,26 +166,6 @@ export default function LoginPage() {
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
-
-            {/* Master Super Admin Access Helper */}
-            <div className="mt-6 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
-                  Smart Dolfin Master Admin
-                </span>
-                <button
-                  type="button"
-                  onClick={fillSuperAdmin}
-                  className="text-[11px] font-bold text-purple-700 hover:text-purple-900 underline"
-                >
-                  Auto-fill Admin
-                </button>
-              </div>
-              <p className="text-[10px] text-slate-500 font-mono">
-                Email: {SUPER_ADMIN_ACCOUNT.email} | Pass: {SUPER_ADMIN_ACCOUNT.password}
-              </p>
-            </div>
           </div>
 
           <div className="text-center text-[11px] text-slate-400 border-t border-slate-100 pt-3">
