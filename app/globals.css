@@ -64,3 +64,28 @@ h1, h2, h3 {
 .animate-sd-slide {
   animation: sd-slide 1.4s ease-in-out infinite;
 }
+
+@keyframes sd-morph {
+  0% {
+    transform: rotate(0deg) scale(1);
+    border-radius: 10px;
+    border-color: #EABF56;
+    background-color: rgba(234, 191, 86, 0.12);
+  }
+  50% {
+    transform: rotate(180deg) scale(0.82);
+    border-radius: 50%;
+    border-color: #0F0F30;
+    background-color: rgba(15, 15, 48, 0.08);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+    border-radius: 10px;
+    border-color: #EABF56;
+    background-color: rgba(234, 191, 86, 0.12);
+  }
+}
+
+.animate-sd-morph {
+  animation: sd-morph 1.8s ease-in-out infinite;
+}
