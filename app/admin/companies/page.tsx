@@ -18,6 +18,7 @@ import {
 import { Company, UserSession } from '@/lib/mock-data';
 import { formatINR, getPortalLoginUrl } from '@/lib/utils';
 import { getActiveUser } from '@/lib/portal-store';
+import LoadingScreen from '@/components/LoadingScreen';
 
 export default function CompaniesDirectoryPage() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
@@ -179,8 +180,10 @@ export default function CompaniesDirectoryPage() {
         </button>
       </div>
 
-      {/* Empty State or Directory Grid */}
-      {companies.length === 0 ? (
+      {/* Loading, Empty State, or Directory Grid */}
+      {isLoading ? (
+        <LoadingScreen message="Loading corporate accounts..." />
+      ) : companies.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300 p-8 space-y-4">
           <Building2 className="w-12 h-12 text-indigo-400 mx-auto" />
           <div className="space-y-1">

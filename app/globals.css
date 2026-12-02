@@ -48,3 +48,19 @@ body {
 h1, h2, h3 {
   font-family: 'Eurostile-Med', 'Eurostile-Reg', system-ui, sans-serif;
 }
+
+@keyframes sd-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(40%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-sd-slide {
+  animation: sd-slide 1.4s ease-in-out infinite;
+}
