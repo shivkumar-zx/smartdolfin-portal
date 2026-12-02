@@ -113,3 +113,55 @@ export async function sendApprovalEmail(params: {
     return { sent: false };
   }
 }
+
+export async function sendFulfillmentAlertEmail(params: {
+  orderCode: string;
+  companyName: string;
+  employeeName: string;
+  totalAmount: number;
+  approvedBy: string;
+}) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const adminEmail = process.env.SUPER_ADMIN_ALERT_EMAIL || 'shivkumar@zerodesigns.in';
+
+  if (!apiKey || apiKey === 're_123456789') {
+    console.log(
+      `[Email Skipped] RESEND_API_KEY not configured. Fulfillment alert for #${params.orderCode} would go to ${adminEmail}.`
+    );
+    return { sent: false, reason: 'RESEND_API_KEY not configured' };
+  }
+
+  const fulfillmentUrl = `${getPortalLoginUrl().replace(/\/login$/, '')}/admin/orders`;
+  const html = `
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+      <h2 style="color:#059669;margin-top:0;">Order Approved & Ready for Fulfillment (#${params.orderCode})</h2>
+      <p style="color:#475569;font-size:14px;">
+        <strong>${params.companyName}</strong> (HR: ${params.approvedBy}) has approved an order for <strong>${params.employeeName}</strong>.
+      </p>
+      <p style="font-size:16px;font-weight:bold;color:#0f172a;">Order Total: ${formatINR(params.totalAmount)}</p>
+      <div style="margin-top:24px;">
+        <a href="${fulfillmentUrl}" style="display:inline-block;padding:12px 24px;background:#0284c7;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Open Fulfillment Desk</a>
+      </div>
+    </div>
+  `;
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || 'Smart Dolfin Portal <onboarding@resend.dev>',
+        to: [adminEmail],
+        subject: `[Ready for Dispatch] ${params.companyName} - Order #${params.orderCode} (${formatINR(params.totalAmount)})`,
+        html,
+      }),
+    });
+    return { sent: res.ok };
+  } catch (err) {
+    console.error('Resend fulfillment alert error:', err);
+    return { sent: false };
+  }
+}

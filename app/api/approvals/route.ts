@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyApprovalToken } from '@/lib/email';
+import { sendFulfillmentAlertEmail, verifyApprovalToken } from '@/lib/email';
 
 function renderHtml(badgeText: string, isApprove: boolean, title: string, message: string) {
   return new NextResponse(
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
 
   const order = await prisma.order.findUnique({
     where: { orderCode: orderId },
-    include: { company: true },
+    include: { company: true, user: { select: { name: true } } },
   });
 
   if (!order) {
@@ -89,6 +89,16 @@ export async function GET(request: NextRequest) {
       },
     }),
   ]);
+
+  if (isApprove) {
+    sendFulfillmentAlertEmail({
+      orderCode: order.orderCode,
+      companyName: order.company.name,
+      employeeName: order.user.name,
+      totalAmount: Number(order.totalAmount),
+      approvedBy: order.company.contactEmail,
+    }).catch(console.error);
+  }
 
   return renderHtml(
     isApprove ? '✓ APPROVED' : '✕ REJECTED',

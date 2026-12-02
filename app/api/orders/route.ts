@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { sendApprovalEmail } from '@/lib/email';
+import { sendApprovalEmail, sendFulfillmentAlertEmail } from '@/lib/email';
 
 export async function GET(req: NextRequest) {
   try {
@@ -140,7 +140,11 @@ export async function PATCH(req: NextRequest) {
 
     const existing = await prisma.order.findUnique({
       where: { orderCode },
-      include: { items: true },
+      include: {
+        items: true,
+        company: { select: { name: true, contactEmail: true } },
+        user: { select: { name: true } },
+      },
     });
     if (!existing) {
       return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
@@ -188,6 +192,16 @@ export async function PATCH(req: NextRequest) {
 
       return ord;
     });
+
+    if (status === 'APPROVED') {
+      sendFulfillmentAlertEmail({
+        orderCode: existing.orderCode,
+        companyName: existing.company.name,
+        employeeName: existing.user.name,
+        totalAmount: Number(existing.totalAmount),
+        approvedBy: adminEmail || existing.company.contactEmail,
+      }).catch(console.error);
+    }
 
     return NextResponse.json({ order: { id: updated.orderCode, status: updated.status } });
   } catch (err) {
