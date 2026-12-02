@@ -27,6 +27,7 @@ export default function AdminInventoryPage() {
   
   // Modal states
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -250,7 +251,14 @@ export default function AdminInventoryPage() {
                       {prod.stock || 50} units
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-right">
+                  <td className="py-3 px-4 text-right space-x-1">
+                    <button
+                      onClick={() => setEditingProduct({ ...prod })}
+                      className="p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
+                      title="Edit Product"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
                     <button
                       onClick={() => setProductToDelete(prod)}
                       className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -420,6 +428,127 @@ export default function AdminInventoryPage() {
                 Yes, Delete
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Edit Product */}
+      {editingProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <Edit3 className="w-5 h-5 text-purple-600" />
+                <h3 className="font-extrabold text-base text-slate-900">
+                  Edit Product ({editingProduct.sku})
+                </h3>
+              </div>
+              <button
+                onClick={() => setEditingProduct(null)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const res = await fetch('/api/products', {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(editingProduct),
+                });
+                const data = await res.json();
+                if (res.ok && data.product) {
+                  setProducts((prev) =>
+                    prev.map((p) => (p.id === data.product.id ? data.product : p))
+                  );
+                  showToast(`Updated "${data.product.title}" in Supabase!`);
+                  setEditingProduct(null);
+                } else {
+                  alert(data.error || 'Failed to update product.');
+                }
+              }}
+              className="space-y-4"
+            >
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-800">Product Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingProduct.title}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, title: e.target.value })
+                  }
+                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300 font-medium"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-800">B2B Price (INR ₹) *</label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={editingProduct.price}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        price: Number(e.target.value),
+                      })
+                    }
+                    className="w-full text-xs p-2.5 rounded-xl border border-slate-300 font-bold"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-800">Stock Quantity *</label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={editingProduct.stock}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        stock: Number(e.target.value),
+                      })
+                    }
+                    className="w-full text-xs p-2.5 rounded-xl border border-slate-300 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-800">Description</label>
+                <textarea
+                  rows={2}
+                  value={editingProduct.description}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, description: e.target.value })
+                  }
+                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingProduct(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -113,6 +113,59 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function PATCH(req: NextRequest) {
+  try {
+    const { id, title, price, stock, category, description, imageUrl } = await req.json();
+    if (!id) {
+      return NextResponse.json({ error: 'Product id is required.' }, { status: 400 });
+    }
+
+    let categoryId: string | undefined;
+    if (category) {
+      const catSlug = String(category)
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '-')
+        .replace(/-+/g, '-');
+      const cat = await prisma.category.upsert({
+        where: { slug: catSlug },
+        update: {},
+        create: { name: String(category).trim(), slug: catSlug },
+      });
+      categoryId = cat.id;
+    }
+
+    const updated = await prisma.product.update({
+      where: { id },
+      data: {
+        ...(title !== undefined ? { title: String(title).trim() } : {}),
+        ...(price !== undefined ? { price: Number(price) } : {}),
+        ...(stock !== undefined ? { stock: Number(stock) } : {}),
+        ...(description !== undefined ? { description: String(description).trim() } : {}),
+        ...(imageUrl !== undefined ? { imageUrl: String(imageUrl).trim() } : {}),
+        ...(categoryId ? { categoryId } : {}),
+      },
+      include: { category: true },
+    });
+
+    return NextResponse.json({
+      product: {
+        id: updated.id,
+        sku: updated.sku,
+        title: updated.title,
+        description: updated.description,
+        price: Number(updated.price),
+        stock: updated.stock,
+        category: updated.category.name,
+        imageUrl: updated.imageUrl,
+        isPopular: updated.isPopular,
+      },
+    });
+  } catch (err) {
+    console.error('PATCH /api/products error:', err);
+    return NextResponse.json({ error: 'Failed to update product.' }, { status: 500 });
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   try {
     const id = new URL(req.url).searchParams.get('id');

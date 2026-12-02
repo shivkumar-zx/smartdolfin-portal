@@ -1,20 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { verifyApprovalToken } from '@/lib/email';
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const action = searchParams.get('action');
-  const orderId = searchParams.get('orderId');
-  const token = searchParams.get('token');
-
-  if (!orderId || !token || !action) {
-    return new NextResponse(
-      `<html><body style="font-family:sans-serif;padding:40px;text-align:center;"><h2>Invalid Request</h2><p>Missing order ID or security approval token.</p></body></html>`,
-      { status: 400, headers: { 'Content-Type': 'text/html' } }
-    );
-  }
-
-  const isApprove = action.toLowerCase() === 'approve';
-
+function renderHtml(badgeText: string, isApprove: boolean, title: string, message: string) {
   return new NextResponse(
     `<!DOCTYPE html>
     <html>
@@ -29,28 +17,85 @@ export async function GET(request: NextRequest) {
           .badge-rejected { background: #fee2e2; color: #991b1b; }
           h1 { margin: 0 0 10px; font-size: 22px; }
           p { color: #64748b; font-size: 14px; line-height: 1.6; }
-          .ref { font-family: monospace; font-weight: bold; color: #0f172a; }
           .btn { display: inline-block; margin-top: 24px; padding: 12px 24px; background: #0284c7; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 13px; }
         </style>
       </head>
       <body>
         <div class="card">
-          <div class="badge ${isApprove ? 'badge-approved' : 'badge-rejected'}">
-            ${isApprove ? '✓ APPROVED' : '✕ REJECTED'}
-          </div>
-          <h1>Order <span class="ref">#${orderId}</span> Successfully Processed</h1>
-          <p>
-            ${isApprove 
-              ? 'This purchase requisition has been approved. The order has been automatically transferred to Smart Dolfin operations for dispatch and invoice generation.' 
-              : 'This requisition has been marked as rejected. The requesting employee has been notified.'}
-          </p>
-          <a href="/approvals" class="btn">View Approval Dashboard</a>
+          <div class="badge ${isApprove ? 'badge-approved' : 'badge-rejected'}">${badgeText}</div>
+          <h1>${title}</h1>
+          <p>${message}</p>
+          <a href="/approvals" class="btn">Open Approval Dashboard</a>
         </div>
       </body>
     </html>`,
-    {
-      status: 200,
-      headers: { 'Content-Type': 'text/html' },
-    }
+    { status: 200, headers: { 'Content-Type': 'text/html' } }
+  );
+}
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+  const action = searchParams.get('action');
+  const orderId = searchParams.get('orderId');
+  const token = searchParams.get('token');
+
+  if (!orderId || !token || !action) {
+    return renderHtml('INVALID LINK', false, 'Invalid Approval Link', 'Missing order ID or security approval token.');
+  }
+
+  const verified = verifyApprovalToken(token);
+  if (!verified.isValid || verified.orderCode !== orderId) {
+    return renderHtml('EXPIRED / INVALID', false, 'Link Expired or Invalid', 'This 1-click approval link has expired or is invalid. Please log into the portal to review this order.');
+  }
+
+  const order = await prisma.order.findUnique({
+    where: { orderCode: orderId },
+    include: { company: true },
+  });
+
+  if (!order) {
+    return renderHtml('NOT FOUND', false, 'Order Not Found', `Order #${orderId} could not be found.`);
+  }
+
+  if (order.status !== 'PENDING_APPROVAL') {
+    return renderHtml(
+      order.status,
+      order.status === 'APPROVED',
+      `Order #${orderId} Already Processed`,
+      `This requisition is already marked as ${order.status.replace('_', ' ')}.`
+    );
+  }
+
+  const isApprove = action.toLowerCase() === 'approve';
+  const nextStatus = isApprove ? 'APPROVED' : 'REJECTED';
+
+  await prisma.$transaction([
+    prisma.order.update({
+      where: { id: order.id },
+      data: { status: nextStatus },
+    }),
+    prisma.approvalLog.upsert({
+      where: { orderId: order.id },
+      update: {
+        action: nextStatus,
+        adminEmail: order.company.contactEmail,
+        reason: isApprove ? null : 'Rejected via 1-click email link',
+      },
+      create: {
+        orderId: order.id,
+        action: nextStatus,
+        adminEmail: order.company.contactEmail,
+        reason: isApprove ? null : 'Rejected via 1-click email link',
+      },
+    }),
+  ]);
+
+  return renderHtml(
+    isApprove ? '✓ APPROVED' : '✕ REJECTED',
+    isApprove,
+    `Order #${orderId} ${isApprove ? 'Approved' : 'Rejected'}`,
+    isApprove
+      ? 'This purchase requisition has been approved and routed to Smart Dolfin operations for fulfillment.'
+      : 'This requisition has been marked as rejected.'
   );
 }

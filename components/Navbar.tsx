@@ -13,6 +13,9 @@ import {
   UserPlus,
   LogIn,
   ClipboardList,
+  Menu,
+  X,
+  User,
 } from 'lucide-react';
 import { OFFICIAL_LOGO_URL, UserSession } from '@/lib/mock-data';
 import { getActiveUser, setActiveUser } from '@/lib/portal-store';
@@ -21,10 +24,12 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const syncUser = () => setCurrentUser(getActiveUser());
     syncUser();
+    setMobileMenuOpen(false);
     window.addEventListener('smartdolf_auth_change', syncUser);
     return () => window.removeEventListener('smartdolf_auth_change', syncUser);
   }, [pathname]);
@@ -32,6 +37,7 @@ export default function Navbar() {
   const handleSignOut = () => {
     setActiveUser(null);
     setCurrentUser(null);
+    setMobileMenuOpen(false);
     router.push('/login');
   };
 
@@ -65,6 +71,13 @@ export default function Navbar() {
     );
   }
 
+  const navLinkClass = (href: string, activeColor = 'bg-sky-600') =>
+    `px-3 py-1.5 rounded-md text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+      pathname === href
+        ? `${activeColor} text-white font-bold`
+        : 'text-slate-300 hover:text-white hover:bg-white/10'
+    }`;
+
   return (
     <header className="sticky top-0 z-50 bg-[#0b192c] border-b border-slate-800 shadow-lg text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -93,66 +106,29 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Role-Specific Navigation */}
+          {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1">
-            <Link
-              href="/catalog"
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                pathname === '/catalog'
-                  ? 'bg-sky-600 text-white font-bold'
-                  : 'text-slate-300 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <ShoppingBag className="w-4 h-4 text-sky-400" />
-                <span>Product Catalog</span>
-              </div>
+            <Link href="/catalog" className={navLinkClass('/catalog')}>
+              <ShoppingBag className="w-4 h-4 text-sky-400" />
+              <span>Product Catalog</span>
             </Link>
 
             {currentUser && (
-              <Link
-                href="/orders"
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                  pathname === '/orders'
-                    ? 'bg-sky-600 text-white font-bold'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <ClipboardList className="w-4 h-4 text-sky-400" />
-                  <span>My Orders</span>
-                </div>
+              <Link href="/orders" className={navLinkClass('/orders')}>
+                <ClipboardList className="w-4 h-4 text-sky-400" />
+                <span>My Orders</span>
               </Link>
             )}
 
             {currentUser?.role === 'COMPANY_ADMIN' && (
               <>
-                <Link
-                  href="/approvals"
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    pathname === '/approvals'
-                      ? 'bg-sky-600 text-white font-bold'
-                      : 'text-slate-300 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span>HR Approvals</span>
-                  </div>
+                <Link href="/approvals" className={navLinkClass('/approvals')}>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>HR Approvals</span>
                 </Link>
-
-                <Link
-                  href="/company/employees"
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    pathname === '/company/employees'
-                      ? 'bg-sky-600 text-white font-bold'
-                      : 'text-slate-300 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <UserPlus className="w-4 h-4 text-emerald-400" />
-                    <span>Manage Employees</span>
-                  </div>
+                <Link href="/company/employees" className={navLinkClass('/company/employees')}>
+                  <UserPlus className="w-4 h-4 text-emerald-400" />
+                  <span>Manage Employees</span>
                 </Link>
               </>
             )}
@@ -161,54 +137,35 @@ export default function Navbar() {
               <>
                 <Link
                   href="/admin/inventory"
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    pathname === '/admin/inventory'
-                      ? 'bg-purple-600 text-white font-bold'
-                      : 'text-slate-300 hover:text-white hover:bg-white/10'
-                  }`}
+                  className={navLinkClass('/admin/inventory', 'bg-purple-600')}
                 >
-                  <div className="flex items-center gap-1.5">
-                    <Package className="w-4 h-4 text-purple-400" />
-                    <span>Catalog CRUD</span>
-                  </div>
+                  <Package className="w-4 h-4 text-purple-400" />
+                  <span>Catalog CRUD</span>
                 </Link>
-
-                <Link
-                  href="/admin/orders"
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    pathname === '/admin/orders'
-                      ? 'bg-sky-600 text-white font-bold'
-                      : 'text-slate-300 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Package className="w-4 h-4 text-sky-400" />
-                    <span>Fulfillment Desk</span>
-                  </div>
+                <Link href="/admin/orders" className={navLinkClass('/admin/orders')}>
+                  <Package className="w-4 h-4 text-sky-400" />
+                  <span>Fulfillment Desk</span>
                 </Link>
-
                 <Link
                   href="/admin/companies"
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    pathname === '/admin/companies'
-                      ? 'bg-indigo-600 text-white font-bold'
-                      : 'text-slate-300 hover:text-white hover:bg-white/10'
-                  }`}
+                  className={navLinkClass('/admin/companies', 'bg-indigo-600')}
                 >
-                  <div className="flex items-center gap-1.5">
-                    <Users className="w-4 h-4 text-indigo-400" />
-                    <span>Company Accounts</span>
-                  </div>
+                  <Users className="w-4 h-4 text-indigo-400" />
+                  <span>Company Accounts</span>
                 </Link>
               </>
             )}
           </nav>
 
-          {/* Authenticated User Pill + Sign Out, or Sign In */}
-          <div className="flex items-center gap-2.5">
+          {/* User Pill, Sign Out & Mobile Hamburger */}
+          <div className="flex items-center gap-2">
             {currentUser ? (
               <>
-                <div className="flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/90">
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-xl border border-slate-700 hover:border-sky-500/60 bg-slate-900/90 transition-colors"
+                  title="View Profile & Change Password"
+                >
                   <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-500 to-cyan-400 text-slate-950 flex items-center justify-center text-xs font-extrabold">
                     {currentUser.name.charAt(0)}
                   </div>
@@ -220,14 +177,14 @@ export default function Navbar() {
                       {currentUser.role.replace('_', ' ')}
                     </p>
                   </div>
-                </div>
+                </Link>
                 <button
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 hover:bg-red-500/20 hover:border-red-500/40 text-xs font-semibold text-slate-200 hover:text-red-200 transition-colors"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 hover:bg-red-500/20 hover:border-red-500/40 text-xs font-semibold text-slate-200 hover:text-red-200 transition-colors"
                   title="Sign Out"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Sign Out</span>
+                  <span>Sign Out</span>
                 </button>
               </>
             ) : (
@@ -239,9 +196,94 @@ export default function Navbar() {
                 <span>Sign In</span>
               </Link>
             )}
+
+            {/* Mobile Menu Toggle */}
+            <button
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="lg:hidden p-2 rounded-xl border border-slate-700 text-slate-200 hover:bg-white/10 transition-colors"
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden border-t border-slate-800 bg-[#081322] px-4 py-4 space-y-2">
+          {currentUser?.companyName && (
+            <div className="flex items-center gap-2 text-xs font-semibold text-sky-300 px-3 py-1.5 rounded-lg bg-sky-950/60 border border-sky-800/60 mb-2">
+              <Building2 className="w-3.5 h-3.5" />
+              <span>{currentUser.companyName}</span>
+            </div>
+          )}
+
+          <Link href="/catalog" className={navLinkClass('/catalog')}>
+            <ShoppingBag className="w-4 h-4 text-sky-400" />
+            <span>Product Catalog</span>
+          </Link>
+
+          {currentUser && (
+            <>
+              <Link href="/orders" className={navLinkClass('/orders')}>
+                <ClipboardList className="w-4 h-4 text-sky-400" />
+                <span>My Orders</span>
+              </Link>
+              <Link href="/profile" className={navLinkClass('/profile')}>
+                <User className="w-4 h-4 text-sky-400" />
+                <span>My Profile & Password</span>
+              </Link>
+            </>
+          )}
+
+          {currentUser?.role === 'COMPANY_ADMIN' && (
+            <>
+              <Link href="/approvals" className={navLinkClass('/approvals')}>
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>HR Approvals</span>
+              </Link>
+              <Link href="/company/employees" className={navLinkClass('/company/employees')}>
+                <UserPlus className="w-4 h-4 text-emerald-400" />
+                <span>Manage Employees</span>
+              </Link>
+            </>
+          )}
+
+          {currentUser?.role === 'SUPER_ADMIN' && (
+            <>
+              <Link
+                href="/admin/inventory"
+                className={navLinkClass('/admin/inventory', 'bg-purple-600')}
+              >
+                <Package className="w-4 h-4 text-purple-400" />
+                <span>Catalog CRUD</span>
+              </Link>
+              <Link href="/admin/orders" className={navLinkClass('/admin/orders')}>
+                <Package className="w-4 h-4 text-sky-400" />
+                <span>Fulfillment Desk</span>
+              </Link>
+              <Link
+                href="/admin/companies"
+                className={navLinkClass('/admin/companies', 'bg-indigo-600')}
+              >
+                <Users className="w-4 h-4 text-indigo-400" />
+                <span>Company Accounts</span>
+              </Link>
+            </>
+          )}
+
+          {currentUser && (
+            <button
+              onClick={handleSignOut}
+              className="w-full text-left px-3 py-2 rounded-md text-xs font-semibold text-red-300 hover:bg-red-500/20 flex items-center gap-2 mt-2 border-t border-slate-800 pt-3"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Sign Out</span>
+            </button>
+          )}
+        </div>
+      )}
     </header>
   );
 }

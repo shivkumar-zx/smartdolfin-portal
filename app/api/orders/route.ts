@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { sendApprovalEmail } from '@/lib/email';
 
 export async function GET(req: NextRequest) {
   try {
@@ -90,7 +91,29 @@ export async function POST(req: NextRequest) {
           })),
         },
       },
+      include: {
+        company: { select: { name: true, contactEmail: true } },
+        user: { select: { name: true, email: true } },
+        items: { include: { product: { select: { title: true } } } },
+      },
     });
+
+    // Dispatch 1-click approval email to Company HR (non-blocking)
+    sendApprovalEmail({
+      orderCode: created.orderCode,
+      companyId: created.companyId,
+      companyName: created.company.name,
+      employeeName: created.user.name,
+      employeeEmail: created.user.email,
+      totalAmount: Number(created.totalAmount),
+      hrEmail: created.company.contactEmail,
+      notes: created.notes || undefined,
+      items: created.items.map((i) => ({
+        title: i.product.title,
+        quantity: i.quantity,
+        unitPrice: Number(i.unitPrice),
+      })),
+    }).catch(console.error);
 
     return NextResponse.json(
       {
@@ -115,7 +138,10 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'orderCode and status are required.' }, { status: 400 });
     }
 
-    const existing = await prisma.order.findUnique({ where: { orderCode } });
+    const existing = await prisma.order.findUnique({
+      where: { orderCode },
+      include: { items: true },
+    });
     if (!existing) {
       return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
     }
@@ -125,6 +151,23 @@ export async function PATCH(req: NextRequest) {
         where: { id: existing.id },
         data: { status },
       });
+
+      // Auto-deduct inventory stock when transitioning into DISPATCHED
+      if (status === 'DISPATCHED' && existing.status !== 'DISPATCHED') {
+        for (const item of existing.items) {
+          const prod = await tx.product.findUnique({
+            where: { id: item.productId },
+            select: { stock: true },
+          });
+          if (prod) {
+            const nextStock = Math.max(0, prod.stock - item.quantity);
+            await tx.product.update({
+              where: { id: item.productId },
+              data: { stock: nextStock },
+            });
+          }
+        }
+      }
 
       if (status === 'APPROVED' || status === 'REJECTED') {
         await tx.approvalLog.upsert({
