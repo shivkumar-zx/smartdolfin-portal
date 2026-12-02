@@ -156,7 +156,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </header>
-        <main className="flex-1 w-full px-4 sm:px-6 py-6">
+        <main key={pathname} className="flex-1 w-full px-4 sm:px-6 py-6 animate-sd-page-enter">
           {children}
         </main>
         <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
@@ -250,8 +250,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {/* Navigation Links with Hover Tooltips when Collapsed */}
-        <nav className="space-y-1.5">
+        {/* Navigation Links with Sliding Jelly Gold Pill & Hover Tooltips */}
+        <nav className="relative space-y-1.5">
+          {(() => {
+            const activeIndex = navItems.findIndex((item) => item.href === pathname);
+            if (activeIndex === -1) return null;
+            return (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 right-0 h-[40px] rounded-xl bg-[#EABF56] shadow-lg shadow-[#EABF56]/25 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+                style={{
+                  transform: `translateY(${activeIndex * 46}px)`,
+                }}
+              />
+            );
+          })()}
+
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -259,20 +273,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`group relative flex items-center ${
+                className={`group relative z-10 flex items-center h-[40px] ${
                   expanded ? 'gap-3 px-3' : 'justify-center px-2'
-                } py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                } rounded-xl text-xs font-semibold transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-90 ${
                   active
-                    ? 'bg-[#EABF56] text-[#0F0F30] shadow-md font-bold'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                    ? 'text-[#0F0F30] font-bold animate-sd-jelly'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10 hover:scale-105'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#0F0F30]' : 'text-[#EABF56]'}`} />
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 ${
+                    active ? 'text-[#0F0F30]' : 'text-[#EABF56]'
+                  }`}
+                />
                 {expanded && <span className="truncate">{item.label}</span>}
 
-                {/* Floating Hover Label when Sidebar is Collapsed */}
+                {/* Floating Fluffy Jelly Hover Label when Sidebar is Collapsed */}
                 {!expanded && (
-                  <span className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-full ml-3 px-3 py-1.5 rounded-lg bg-[#0F0F30] text-[#EABF56] text-xs font-bold whitespace-nowrap shadow-xl border border-white/15 z-50">
+                  <span className="pointer-events-none opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 translate-x-0 group-hover:translate-x-1 transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] absolute left-full ml-3 px-3.5 py-1.5 rounded-xl bg-[#0F0F30] text-[#EABF56] text-xs font-bold whitespace-nowrap shadow-xl border border-white/15 z-50">
                     {item.label}
                   </span>
                 )}
@@ -426,7 +444,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 w-full px-4 sm:px-6 py-6">
+        <main key={pathname} className="flex-1 w-full px-4 sm:px-6 py-6 animate-sd-page-enter">
           {children}
         </main>
       </div>
