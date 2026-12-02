@@ -219,12 +219,12 @@ export default function CatalogPage() {
 
           <button
             onClick={() => setIsCartOpen(true)}
-            className="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow-md transition-all"
+            className="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#EABF56] hover:bg-[#0F0F30] text-[#48370E] hover:text-white font-bold text-xs shadow-md transition-all"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Order Cart</span>
             {cartItemCount > 0 && (
-              <span className="bg-amber-400 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded-full">
+              <span className="bg-[#0F0F30] text-[#EABF56] font-bold text-[10px] px-2 py-0.5 rounded-full">
                 {cartItemCount}
               </span>
             )}
@@ -417,7 +417,7 @@ export default function CatalogPage() {
                     ) : (
                       <button
                         onClick={() => addToCart(product)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-sky-600 text-white font-medium text-xs transition-colors shadow-2xs"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EABF56] hover:bg-[#0F0F30] text-[#48370E] hover:text-white font-bold text-xs transition-colors shadow-2xs"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add to Cart</span>

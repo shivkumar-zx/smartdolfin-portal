@@ -2,19 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --foreground-rgb: 15, 23, 42;
-  --background-start-rgb: 248, 250, 252;
-  --background-end-rgb: 255, 255, 255;
+@font-face {
+  font-family: 'Eurostile-Med';
+  src: url('https://thesmartdolfin.com/wp-content/themes/smartdolfin-child/fonts/Eurostile-Med.woff2') format('woff2'),
+       url('https://thesmartdolfin.com/wp-content/themes/smartdolfin-child/fonts/Eurostile-Med.woff') format('woff');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Eurostile-Reg';
+  src: url('https://thesmartdolfin.com/wp-content/themes/smartdolfin-child/fonts/Eurostile-Reg.woff2') format('woff2'),
+       url('https://thesmartdolfin.com/wp-content/themes/smartdolfin-child/fonts/Eurostile-Reg.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GeneralSans-Regular';
+  src: url('https://thesmartdolfin.com/wp-content/themes/smartdolfin-child/fonts/GeneralSans-Regular.woff2') format('woff2'),
+       url('https://thesmartdolfin.com/wp-content/themes/smartdolfin-child/fonts/GeneralSans-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GeneralSans-Medium';
+  src: url('https://thesmartdolfin.com/wp-content/themes/smartdolfin-child/fonts/GeneralSans-Medium.woff2') format('woff2'),
+       url('https://thesmartdolfin.com/wp-content/themes/smartdolfin-child/fonts/GeneralSans-Medium.woff') format('woff');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+  color: #0F0F30;
+  background: #F8FAFC;
+  font-family: 'GeneralSans-Regular', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
+}
+
+h1, h2, h3 {
+  font-family: 'Eurostile-Med', 'Eurostile-Reg', system-ui, sans-serif;
 }

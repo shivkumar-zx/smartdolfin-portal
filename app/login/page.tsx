@@ -58,7 +58,7 @@ export default function LoginPage() {
     <div className="min-h-[80vh] flex items-center justify-center py-6 px-4">
       <div className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 rounded-3xl overflow-hidden border border-slate-200/80 shadow-2xl bg-white">
         {/* Left Side: Brand Showcase */}
-        <div className="bg-gradient-to-br from-[#0b192c] via-[#092244] to-[#04336c] p-8 sm:p-12 text-white flex flex-col justify-between relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#0d1029] via-[#0F0F30] to-[#1a1b4b] p-8 sm:p-12 text-white flex flex-col justify-between relative overflow-hidden">
           <div className="relative z-10 space-y-6">
             <div className="flex items-center gap-3">
               <img
@@ -70,15 +70,15 @@ export default function LoginPage() {
                 <h2 className="text-xl font-black tracking-tight text-white leading-none">
                   Smart Dolfin
                 </h2>
-                <span className="text-[10px] uppercase font-bold tracking-widest text-sky-300">
+                <span className="text-[10px] uppercase font-bold tracking-widest text-[#EABF56]">
                   B2B Corporate Portal
                 </span>
               </div>
             </div>
 
             <div className="space-y-3 pt-6">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-200 text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EABF56]/15 border border-[#EABF56]/40 text-[#EABF56] text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5 text-[#EABF56]" />
                 <span>Verified Corporate Partner Access</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
@@ -168,7 +168,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-sky-700 hover:from-sky-500 hover:to-sky-600 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 mt-2"
+                className="w-full py-3 px-4 rounded-xl bg-[#EABF56] hover:bg-[#0F0F30] text-[#48370E] hover:text-white font-bold text-xs uppercase tracking-wide shadow-md transition-all flex items-center justify-center gap-2 mt-2"
               >
                 <span>{isLoading ? 'Verifying Credentials...' : 'Sign In to Portal'}</span>
                 <ArrowRight className="w-4 h-4" />
