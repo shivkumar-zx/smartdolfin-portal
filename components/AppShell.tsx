@@ -156,7 +156,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </header>
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="flex-1 w-full px-4 sm:px-6 py-6">
           {children}
         </main>
         <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
@@ -426,7 +426,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
+        <main className="flex-1 w-full px-4 sm:px-6 py-6">
           {children}
         </main>
       </div>
