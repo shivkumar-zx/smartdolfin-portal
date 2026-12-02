@@ -25,6 +25,7 @@ export default function CompaniesDirectoryPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<Company | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Company | null>(null);
   const [resetPasswordValue, setResetPasswordValue] = useState('Safety@2026');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -108,20 +109,20 @@ export default function CompaniesDirectoryPage() {
       setNewAdminPassword('Safety@2026');
       setNewAllowedDomain('');
     } catch {
-      alert('Network error while creating company.');
+      showToast('Network error while creating company.');
     }
   };
 
-  const handleDeleteCompany = async (id: string, name: string) => {
-    if (confirm(`Are you sure you want to remove ${name} and revoke company portal access?`)) {
-      const res = await fetch(`/api/companies?id=${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) {
-        setCompanies((prev) => prev.filter((c) => c.id !== id));
-        showToast(`Company account "${name}" removed.`);
-      }
+  const handleConfirmDeleteCompany = async () => {
+    if (!deleteTarget) return;
+    const res = await fetch(`/api/companies?id=${encodeURIComponent(deleteTarget.id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) {
+      setCompanies((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+      showToast(`Company "${deleteTarget.name}" removed.`);
     }
+    setDeleteTarget(null);
   };
 
   if (currentUser && currentUser.role !== 'SUPER_ADMIN') {
@@ -174,7 +175,7 @@ export default function CompaniesDirectoryPage() {
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md transition-all shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Provision New Company Account</span>
+          <span>Add New Company</span>
         </button>
       </div>
 
@@ -226,9 +227,9 @@ export default function CompaniesDirectoryPage() {
                       <Key className="w-3.5 h-3.5" />
                     </button>
                     <button
-                      onClick={() => handleDeleteCompany(comp.id, comp.name)}
+                      onClick={() => setDeleteTarget(comp)}
                       className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
-                      title="Delete Account"
+                      title="Delete Company"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -339,7 +340,7 @@ export default function CompaniesDirectoryPage() {
                   onClick={() => {
                     const text = `Smart Dolfin Corporate Portal Access Details:\nCompany: ${createdCompanyAccount.companyName}\nAdmin: ${createdCompanyAccount.adminName}\nEmail: ${createdCompanyAccount.adminEmail}\nPassword: ${createdCompanyAccount.tempPass}\nPortal Login: ${createdCompanyAccount.inviteLink}`;
                     navigator.clipboard.writeText(text);
-                    alert('Credentials copied to clipboard!');
+                    showToast('Login details copied to clipboard!');
                   }}
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm"
                 >
@@ -511,6 +512,37 @@ export default function CompaniesDirectoryPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Delete Company Confirmation */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
+            <div className="w-11 h-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="font-extrabold text-base text-slate-900">Remove Company?</h3>
+              <p className="text-xs text-slate-500">
+                Are you sure you want to remove <strong className="text-slate-800">{deleteTarget.name}</strong>? All its employees and order access will be removed.
+              </p>
+            </div>
+            <div className="flex justify-center gap-2 pt-2">
+              <button
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDeleteCompany}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 text-white shadow-sm"
+              >
+                Yes, Remove
+              </button>
+            </div>
           </div>
         </div>
       )}

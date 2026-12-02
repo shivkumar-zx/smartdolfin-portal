@@ -42,7 +42,7 @@ export default function LoginPage() {
       setActiveUser(data.user);
 
       if (data.user.role === 'SUPER_ADMIN') {
-        router.push('/admin/companies');
+        router.push('/admin');
       } else if (data.user.role === 'COMPANY_ADMIN') {
         router.push('/approvals');
       } else {

@@ -33,6 +33,13 @@ export default function CatalogPage() {
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [justSubmitted, setJustSubmitted] = useState<boolean>(false);
   const [notesToHR, setNotesToHR] = useState<string>('');
+  const [orderSuccessId, setOrderSuccessId] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  };
 
   // Sync products from Supabase API, active user, and saved cart
   React.useEffect(() => {
@@ -107,12 +114,14 @@ export default function CatalogPage() {
   const handleSubmitRequisition = async () => {
     if (cart.length === 0) return;
     if (!currentUser) {
-      alert('Please sign in with your Employee or Company account first to submit an order.');
-      window.location.href = '/login';
+      showToast('Please sign in first to send an order.');
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 900);
       return;
     }
     if (!currentUser.companyId) {
-      alert('Only Company Employees or Company Admins linked to a company can submit requisitions.');
+      showToast('Only company employees can send orders for HR approval.');
       return;
     }
 
@@ -133,7 +142,7 @@ export default function CatalogPage() {
       setJustSubmitted(false);
 
       if (!res.ok) {
-        alert(data.error || 'Failed to submit requisition.');
+        showToast(data.error || 'Could not send order. Please try again.');
         return;
       }
 
@@ -141,21 +150,60 @@ export default function CatalogPage() {
       saveCart([]);
       setNotesToHR('');
       setIsCartOpen(false);
-      alert(`Requisition #${data.order.id} submitted! Your Company HR Admin can now review and approve it.`);
+      setOrderSuccessId(data.order.id);
     } catch {
       setJustSubmitted(false);
-      alert('Network error while submitting requisition.');
+      showToast('Network error while sending order.');
     }
   };
 
   return (
     <div className="space-y-6">
+      {/* Toast Notification */}
+      {toastMsg && (
+        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2 text-xs font-semibold">
+          <AlertCircle className="w-4 h-4 text-amber-400" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* Order Sent Success Popup Modal */}
+      {orderSuccessId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+              <Check className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Order Sent for Approval!
+            </h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Your order <strong className="text-slate-900 font-mono">#{orderSuccessId}</strong> has been sent to your Company HR. Once HR approves it, Smart Dolfin will prepare your delivery.
+            </p>
+            <div className="flex justify-center gap-3 pt-2">
+              <button
+                onClick={() => setOrderSuccessId(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Continue Browsing
+              </button>
+              <Link
+                href="/orders"
+                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-sm"
+              >
+                Track My Order →
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header & Subtitle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Corporate Product Catalog</h1>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Browse Products</h1>
           <p className="text-xs text-slate-500">
-            Browse company-approved inventory, merchandise, and supplies. Select items to submit for HR authorization.
+            Select safety gear and products for your team. Orders are sent to your Company HR for approval.
           </p>
         </div>
 
@@ -166,7 +214,7 @@ export default function CatalogPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs shadow-2xs transition-all"
           >
             <ClipboardList className="w-4 h-4 text-sky-600" />
-            <span>My Order History</span>
+            <span>My Orders</span>
           </Link>
 
           <button
@@ -174,7 +222,7 @@ export default function CatalogPage() {
             className="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow-md transition-all"
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>Requisition Cart</span>
+            <span>Order Cart</span>
             {cartItemCount > 0 && (
               <span className="bg-amber-400 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded-full">
                 {cartItemCount}

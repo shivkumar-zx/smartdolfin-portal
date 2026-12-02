@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Package,
@@ -8,6 +8,8 @@ import {
   Building2,
   Download,
   Lock,
+  RefreshCw,
+  Check,
 } from 'lucide-react';
 import { Company, Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
@@ -20,19 +22,36 @@ export default function SuperAdminOrdersPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [selectedCompany, setSelectedCompany] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  };
+
+  const loadData = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const [ordersData, companiesData] = await Promise.all([
+        fetch('/api/orders').then((r) => r.json()),
+        fetch('/api/companies').then((r) => r.json()),
+      ]);
+      if (ordersData.orders) setOrders(ordersData.orders);
+      if (companiesData.companies) setCompanies(companiesData.companies);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     setCurrentUser(getActiveUser());
-    Promise.all([
-      fetch('/api/orders').then((r) => r.json()),
-      fetch('/api/companies').then((r) => r.json()),
-    ])
-      .then(([ordersData, companiesData]) => {
-        if (ordersData.orders) setOrders(ordersData.orders);
-        if (companiesData.companies) setCompanies(companiesData.companies);
-      })
-      .catch(console.error);
-  }, []);
+    loadData();
+    const timer = setInterval(loadData, 15000);
+    return () => clearInterval(timer);
+  }, [loadData]);
 
   const updateOrderStatus = async (orderId: string, newStatus: Order['status']) => {
     const res = await fetch('/api/orders', {
@@ -44,7 +63,32 @@ export default function SuperAdminOrdersPage() {
       setOrders((prev) =>
         prev.map((ord) => (ord.id === orderId ? { ...ord, status: newStatus } : ord))
       );
+      showToast(`Order #${orderId} updated to ${newStatus.replace('_', ' ')}`);
     }
+  };
+
+  const handleExportCsv = () => {
+    const rows = [
+      ['Order ID', 'Company', 'Employee', 'Email', 'Total INR', 'Status', 'Date'],
+      ...filteredOrders.map((o) => [
+        o.id,
+        o.companyName,
+        o.userName,
+        o.userEmail,
+        String(o.totalAmount),
+        o.status,
+        new Date(o.createdAt).toLocaleDateString(),
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `smartdolfin-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Orders exported to CSV file!');
   };
 
   if (currentUser && currentUser.role !== 'SUPER_ADMIN') {
@@ -78,27 +122,43 @@ export default function SuperAdminOrdersPage() {
 
   return (
     <div className="space-y-8">
+      {toastMsg && (
+        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2 text-xs font-semibold">
+          <Check className="w-4 h-4 text-emerald-400" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full w-fit mb-1 border border-purple-200">
             <Package className="w-3.5 h-3.5" />
-            <span>Smart Dolfin Operations • Super Admin</span>
+            <span>Smart Dolfin • Orders</span>
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            Master Order Fulfillment Desk
+            Approved Orders & Delivery
           </h1>
           <p className="text-xs text-slate-500">
-            Consolidated order pipeline across all enrolled client corporations. Update shipping status and export records.
+            View all company orders, mark them as Packing / Shipped / Delivered, and export reports.
           </p>
         </div>
 
-        <button
-          onClick={() => alert('Exporting B2B orders ledger as CSV...')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors shrink-0"
-        >
-          <Download className="w-4 h-4 text-slate-500" />
-          <span>Export CSV</span>
-        </button>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            onClick={loadData}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-sky-600' : ''}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors"
+          >
+            <Download className="w-4 h-4 text-slate-500" />
+            <span>Export CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* Metrics */}
@@ -242,10 +302,10 @@ export default function SuperAdminOrdersPage() {
                         }
                         className="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white font-medium focus:ring-1 focus:ring-purple-500"
                       >
-                        <option value="PENDING_APPROVAL">Pending Approval</option>
-                        <option value="APPROVED">HR Approved</option>
-                        <option value="PROCESSING">Mark Processing</option>
-                        <option value="DISPATCHED">Mark Dispatched</option>
+                        <option value="PENDING_APPROVAL">Waiting for HR</option>
+                        <option value="APPROVED">Approved by HR</option>
+                        <option value="PROCESSING">Mark Packing</option>
+                        <option value="DISPATCHED">Mark Shipped</option>
                         <option value="COMPLETED">Mark Delivered</option>
                       </select>
                     </td>

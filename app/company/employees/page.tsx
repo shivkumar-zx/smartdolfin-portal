@@ -22,6 +22,7 @@ export default function CompanyEmployeesPage() {
   const [companyEmployees, setCompanyEmployees] = useState<UserSession[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [empToDelete, setEmpToDelete] = useState<UserSession | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [empName, setEmpName] = useState('');
@@ -97,7 +98,7 @@ export default function CompanyEmployeesPage() {
       setEmpBadge('');
       setEmpPassword('Worker@2026');
     } catch {
-      alert('Network error while creating employee.');
+      showToast('Network error while adding employee.');
     }
   };
 
@@ -120,16 +121,16 @@ export default function CompanyEmployeesPage() {
     }
   };
 
-  const handleDeleteEmployee = async (id: string, name: string) => {
-    if (confirm(`Revoke portal access for ${name}?`)) {
-      const res = await fetch(`/api/employees?id=${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) {
-        setCompanyEmployees((prev) => prev.filter((emp) => emp.id !== id));
-        showToast(`Employee "${name}" removed.`);
-      }
+  const handleConfirmDeleteEmployee = async () => {
+    if (!empToDelete) return;
+    const res = await fetch(`/api/employees?id=${encodeURIComponent(empToDelete.id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) {
+      setCompanyEmployees((prev) => prev.filter((emp) => emp.id !== empToDelete.id));
+      showToast(`Employee "${empToDelete.name}" removed.`);
     }
+    setEmpToDelete(null);
   };
 
   if (!currentUser || (currentUser.role !== 'COMPANY_ADMIN' && currentUser.role !== 'SUPER_ADMIN')) {
@@ -301,9 +302,9 @@ export default function CompanyEmployeesPage() {
                         {emp.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
                       </button>
                       <button
-                        onClick={() => handleDeleteEmployee(emp.id, emp.name)}
+                        onClick={() => setEmpToDelete(emp)}
                         className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition-colors"
-                        title="Revoke Access"
+                        title="Remove Employee"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -457,11 +458,42 @@ export default function CompanyEmployeesPage() {
                     type="submit"
                     className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md"
                   >
-                    Create Employee Account
+                    Add New Employee
                   </button>
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Remove Employee Confirmation */}
+      {empToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
+            <div className="w-11 h-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="font-extrabold text-base text-slate-900">Remove Employee?</h3>
+              <p className="text-xs text-slate-500">
+                Are you sure you want to remove <strong className="text-slate-800">{empToDelete.name}</strong>? They will no longer be able to log in.
+              </p>
+            </div>
+            <div className="flex justify-center gap-2 pt-2">
+              <button
+                onClick={() => setEmpToDelete(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDeleteEmployee}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 text-white shadow-sm"
+              >
+                Yes, Remove
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
   TrendingUp,
   User,
   Lock,
+  RefreshCw,
 } from 'lucide-react';
 import { Order, UserSession } from '@/lib/mock-data';
 import { formatINR } from '@/lib/utils';
@@ -25,21 +26,32 @@ export default function ApprovalsPage() {
   const [rejectionModalOrder, setRejectionModalOrder] = useState<Order | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const loadOrders = useCallback(async (user: UserSession | null) => {
+    if (!user) return;
+    setIsRefreshing(true);
+    try {
+      const url = user.companyId
+        ? `/api/orders?companyId=${encodeURIComponent(user.companyId)}`
+        : '/api/orders';
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.orders) setOrders(data.orders);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     const user = getActiveUser();
     setCurrentUser(user);
-    if (!user) return;
-    const url = user.companyId
-      ? `/api/orders?companyId=${encodeURIComponent(user.companyId)}`
-      : '/api/orders';
-    fetch(url)
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.orders) setOrders(data.orders);
-      })
-      .catch(console.error);
-  }, []);
+    loadOrders(user);
+    const timer = setInterval(() => loadOrders(user), 15000);
+    return () => clearInterval(timer);
+  }, [loadOrders]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -143,20 +155,28 @@ export default function ApprovalsPage() {
             <span>{currentUser.companyName || 'Company HR'} • Approval Desk</span>
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            Requisition & Approval Desk
+            HR Dashboard & Approvals
           </h1>
           <p className="text-xs text-slate-500">
-            Review, authorize, or reject employee purchase requests. Approved orders route directly to Smart Dolfin for fulfillment.
+            Review and approve your employees’ orders. Approved orders are sent directly to Smart Dolfin for delivery.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => loadOrders(currentUser)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-sky-600' : ''}`} />
+            <span>Refresh</span>
+          </button>
+
           <Link
             href="/company/employees"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
           >
             <User className="w-3.5 h-3.5" />
-            <span>Manage Employee Accounts</span>
+            <span>Manage Employees</span>
           </Link>
 
           <div className="flex bg-slate-200/80 p-1 rounded-xl w-fit">
@@ -169,7 +189,7 @@ export default function ApprovalsPage() {
               }`}
             >
               <Clock className="w-3.5 h-3.5 text-amber-500" />
-              <span>Pending Approvals</span>
+              <span>Waiting for Approval</span>
               <span className="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.2 rounded-full">
                 {pendingOrders.length}
               </span>
@@ -183,7 +203,7 @@ export default function ApprovalsPage() {
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Approved History</span>
+              <span>Past Orders</span>
             </button>
           </div>
         </div>
@@ -192,7 +212,7 @@ export default function ApprovalsPage() {
       {/* Top Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <p className="text-xs font-semibold text-slate-500">Pending Authorization</p>
+          <p className="text-xs font-semibold text-slate-500">Waiting for Approval</p>
           <div className="flex items-baseline justify-between mt-2">
             <h3 className="text-2xl font-black text-amber-600">{pendingOrders.length}</h3>
             <span className="text-[11px] text-amber-700 bg-amber-50 font-bold px-2 py-0.5 rounded-md">
